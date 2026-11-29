@@ -79,8 +79,9 @@
 }
 
 /* 导航固定在顶栏内部：顶栏不能加 backdrop-filter、transform 或 filter，否则会成为固定定位的参照，导航被压扁。 */
+/* 信号条画在顶栏内侧底边；画到顶栏外会被固定的侧栏盖住一像素。 */
 :root[data-skin="terminal"] .app-header::after {
-  content: ""; position: absolute; inset: auto 0 -1px 0; height: 2px; pointer-events: none;
+  content: ""; position: absolute; inset: auto 0 0 0; height: 2px; pointer-events: none;
   background: linear-gradient(90deg, var(--skin-signal) 0 168px, transparent 168px);
 }
 :root[data-skin="terminal"] .app-header h1 {
@@ -171,6 +172,15 @@
   outline: 2px solid var(--skin-on-accent); outline-offset: -4px; box-shadow: none;
 }
 :root[data-skin="terminal"] .note-button.secondary:focus-visible { outline-color: var(--skin-on-raised); }
+
+/* 开发者工具的紧凑按钮原本是描边样式：保留描边，不加切角，悬停时用浅色底配强调色文字。 */
+:root[data-skin="terminal"] .dev-tools-row .note-button.secondary {
+  background: var(--app-bg); color: var(--app-text); border: 1px solid var(--app-border); border-radius: var(--skin-radius);
+}
+:root[data-skin="terminal"] .dev-tools-row .note-button.secondary:hover:not(:disabled) {
+  background: var(--app-active); color: var(--app-accent-text); border-color: var(--app-accent);
+}
+:root[data-skin="terminal"] .dev-tools-row .note-button.secondary:focus-visible { outline-color: var(--app-accent); }
 
 :root[data-skin="terminal"] :is(.search-filters button[aria-pressed="true"], .calendar-day[aria-pressed="true"], .assistant-launcher) {
   color: var(--skin-on-accent);
