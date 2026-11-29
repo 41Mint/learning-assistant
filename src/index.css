@@ -642,7 +642,7 @@ textarea.markdown-editor-view, .markdown-source-highlight {
   .app-header .session-status { margin: 0 0 7px var(--app-rail-width); }
   .app-navigation {
     --app-drawer-width: min(260px, calc(100vw - 48px));
-    --app-drawer-footer-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    --app-drawer-footer-height: calc(108px + env(safe-area-inset-bottom, 0px));
     flex: 1; justify-content: space-between;
   }
   .app-navigation-toggle {

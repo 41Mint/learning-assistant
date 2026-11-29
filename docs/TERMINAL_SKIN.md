@@ -47,6 +47,7 @@
 - 新组件优先使用 `--app-*` 变量和 `.note-button`、`.workspace-button` 等共享类，终端风格会自动适配；只有需要特殊形状时才在 `terminal-skin.css` 补充规则。
 - 在强调色上放文字时用 `--skin-on-accent`，不要写死 `white`。夜间终端风格的强调色较亮，白字对比度不足。
 - 切角只用于无边框的实底按钮。原本带描边的按钮（如开发者工具的紧凑按钮）保留描边、去掉切角。某处用更高优先级改写了按钮的 `background`（尤其是 `:hover`）时，要在终端风格里成对补上底色和文字颜色，否则悬停时会出现浅底配浅字。
+- 侧栏底部按钮区在窄屏抽屉中是固定高度（`--app-drawer-footer-height`）。增减底部按钮时同步调整这个高度，并运行低高度窄屏用例。
 - 顶栏的橙色信号条画在顶栏内侧底边。画到顶栏外会被固定的侧栏盖住。
 - 顶栏 `.app-header` 不能加 `backdrop-filter`、`transform` 或 `filter`。导航固定定位在顶栏内部，这些属性会让顶栏成为参照，导航被压扁。
 - 板块用 `::before`、`::after` 画角标。给 `.module-card` 新增伪元素前先检查是否冲突。板块默认 `position: relative`（零优先级）；某个板块在窄屏改回 `static` 时，需要在终端风格里补 `relative`，否则角标会跑到页面左上角。
@@ -54,5 +55,4 @@
 ## 验证记录
 
 - 2026-11-29：`tsc -b` 通过。在开发服务中检查今日学习、成长记录（测试工作区）在 1440 px 与 375 px 下的两种明暗主题。用脚本核对主要颜色对比度：日间最低 5.10（强调色按钮文字），夜间最低 7.19（次要文字）。
-- 已在 `tests/navigation.spec.ts` 新增切换、持久化与背景色的用例，尚未运行。
-- 未运行：`vite build`、`oxlint`、Playwright。当前开发环境缺少对应平台的原生依赖，需在 Windows 上运行 `npm run build`、`npm run lint` 和 `npx playwright test tests/navigation.spec.ts`。
+- 2026-11-29（Windows）：`npm run lint`、`npm run build` 通过，`tests/navigation.spec.ts` 9 项通过。修正了两处：窄屏抽屉底栏原先只容纳一个按钮，新增风格按钮后主题按钮被挤出视口，底栏高度改为容纳两个按钮；主题用例的 Tab 顺序加入风格按钮，行内代码底色断言改为当前 `--app-inline-code-bg` 的值（master 上该断言已过期）。
