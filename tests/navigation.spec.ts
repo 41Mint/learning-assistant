@@ -216,6 +216,30 @@ test('侧栏主题按钮跟随系统默认，可用键盘切换并在刷新后�
   await expect(root).toHaveCSS('color-scheme', 'dark');
 });
 
+test('外观风格可在经典与终端之间切换，并与明暗主题分别保存', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('/#today');
+  const root = page.locator('html');
+  const navigation = page.getByRole('navigation', { name: '主要功能' });
+  const terminal = navigation.getByRole('button', { name: '切换到终端风格' });
+  const classic = navigation.getByRole('button', { name: '切换到经典风格' });
+  await expect(root).not.toHaveAttribute('data-skin');
+  await terminal.click();
+  await expect(root).toHaveAttribute('data-skin', 'terminal');
+  await expect(root).toHaveCSS('background-color', 'rgb(227, 228, 224)');
+  await expect(classic).toBeFocused();
+  await navigation.getByRole('button', { name: '切换到夜间主题' }).click();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(root).toHaveCSS('background-color', 'rgb(14, 15, 17)');
+
+  await page.reload();
+  await expect(root).toHaveAttribute('data-skin', 'terminal');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await classic.click();
+  await expect(root).not.toHaveAttribute('data-skin');
+  await expect(root).toHaveCSS('background-color', 'rgb(17, 24, 39)');
+});
+
 test('低高度窄屏的主题按钮在抽屉底部，切换后可继续操作导航', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 380 });
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });

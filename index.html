@@ -8,8 +8,13 @@
     <script>
       (() => {
         let preference;
-        try { preference = localStorage.getItem('learning-assistant:theme'); }
+        let skin;
+        try {
+          preference = localStorage.getItem('learning-assistant:theme');
+          skin = localStorage.getItem('learning-assistant:skin');
+        }
         catch { /* Use the system theme when storage is unavailable. */ }
+        if (skin === 'terminal') document.documentElement.dataset.skin = skin;
         const systemTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = preference === 'light' || preference === 'dark' ? preference : systemTheme;
       })();

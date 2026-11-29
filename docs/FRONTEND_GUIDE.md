@@ -8,6 +8,10 @@
 
 页面、浮层和组件的明暗变体使用根节点的 `data-theme` 与 `--app-*` 变量，原生控件继承根节点的 `color-scheme`。验收时在同一页面往返切换，检查文字、边框、输入控件、下拉和滚动条，再刷新核对设置是否保留。[全局样式](../src/index.css) · [侧栏导航](../src/components/common/WorkspaceNavigation.tsx)
 
+## 外观风格
+
+侧栏底部在主题按钮上方提供「经典风格」与「终端风格」切换，与明暗主题分别保存。终端风格在根节点设置 `data-skin="terminal"`，改写 `--app-*` 变量并为外壳、板块、按钮和计时器补充直角、角标与信号条。新组件使用 `--app-*` 变量和共享按钮类即可适配；在强调色上放文字时用 `--skin-on-accent`。顶栏不能加 `backdrop-filter`、`transform` 或 `filter`，否则侧栏固定定位失效。[终端风格约定](./TERMINAL_SKIN.md) · [风格样式](../src/styles/terminal-skin.css)
+
 ## 滚动条
 
 页面、编辑框和选项列表里的滚动区域沿用全局细滚动条、透明轨道和 `--app-scrollbar-thumb`。长选项列表在弹层内滚动。系统强制配色时沿用系统滚动条。[全局样式](../src/index.css)
