@@ -118,7 +118,7 @@ export default function LogContentEditor({ draft, kind, onClose }: {
       <FocusEditor title={!original && !first ? '添加小节' : today ? '编辑今日记录' : '编辑历史记录'} description={log.date + ' · 支持 Markdown 和直接粘贴截图。'}
         formLabel={today ? '今日记录编辑表单' : '历史记录编辑表单'} saveLabel={today ? '保存记录' : '保存补充'}
         saveDisabled={emptyDraft || operation === 'pasting'} busy={operation === 'saving'} error={error} onSave={() => void save()} onCancel={() => onClose('cancelled')}
-        extraAction={original && <button type="button" className="knowledge-text-button danger" disabled={Boolean(operation)}
+        extraAction={original && <button type="button" className="workspace-button log-section-delete" data-danger disabled={Boolean(operation)}
           onClick={() => setConfirmDelete(true)}>删除本节</button>}>
         <label className="log-section-title-field">小节标题（可选）
           <input className="workspace-input" type="text" value={title} onChange={(event) => setTitle(event.target.value)}

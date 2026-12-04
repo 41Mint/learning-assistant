@@ -1,37 +1,227 @@
-.log-sections .history-note-actions { align-items: center; }
-.log-sections .history-note-actions > .workspace-icon-button { min-height: var(--app-detail-action-height); width: var(--app-detail-action-height); }
-.log-section-actions > .log-toggle-all { margin-inline-end: auto; }
-.log-sections .history-note-actions > .log-import-trigger { margin: 0; }
-.log-section-actions > .log-import-trigger:not(:hover, :focus-visible) {
-  border-color: transparent; background: transparent; color: var(--app-accent-text); font-weight: 400;
+.log-sections .history-note-actions { align-items: center; gap: 8px; }
+.log-sections .history-note-actions > .workspace-icon-button {
+  min-height: var(--app-detail-action-height);
+  width: var(--app-detail-action-height);
 }
-.log-section { border-bottom: 1px solid var(--app-border); scroll-margin-block-start: 5rem; }
-.log-section:first-of-type { margin-block-start: .75rem; border-top: 1px solid var(--app-border); }
-.log-section-heading { display: flex; align-items: center; gap: .5rem; padding-block: .4rem; }
-.log-section-heading > h4 { flex: 1; min-width: 0; margin: 0; }
+.log-sections .history-note-actions > .log-import-trigger {
+  margin: 0;
+  min-height: var(--app-detail-action-height);
+  padding-inline: 12px;
+}
+.log-section-actions > .log-toggle-all {
+  margin-inline-end: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--skin-radius, 6px);
+  background: transparent;
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.log-section-actions > .log-toggle-all:is(:hover, :focus-visible) {
+  background: var(--app-active);
+  color: var(--app-accent-text);
+}
+
+.log-sections .log-single-title {
+  margin: 14px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+.log-sections .log-single-title + .collapsible-note-window { margin-top: 10px; }
+
+.log-section {
+  border-bottom: 1px solid var(--app-border);
+  scroll-margin-block-start: 5rem;
+}
+.log-section:first-of-type {
+  margin-block-start: 12px;
+  border-top: 1px solid var(--app-border);
+}
+.log-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 5px;
+}
+.log-section-heading > h4 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
 .log-section-toggle {
-  display: flex; align-items: baseline; gap: .5rem; padding: .4rem .2rem; width: 100%;
-  border: 0; background: transparent; color: var(--app-text); text-align: start; font: inherit; cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--skin-radius, 6px);
+  background: transparent;
+  color: var(--app-text);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
 }
-.log-section-toggle > span:first-child { color: var(--app-muted); }
-.log-section-toggle > span:last-child, .log-single-title { overflow-wrap: anywhere; }
-.log-section-toggle:is(:hover, :focus-visible) { color: var(--app-accent-text); }
-.log-section-heading .log-section-edit { color: var(--app-muted); }
-.log-section-heading .log-section-edit:is(:hover, :focus-visible) { color: var(--app-accent-text); }
-.log-sections .log-section-body { margin: 0; padding-block: .25rem .8rem; }
-.log-sections .log-single-title { margin: 1rem 0 0; }
+.log-section-toggle:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--app-active) 65%, transparent);
+  color: var(--app-accent-text);
+}
+.log-section-chevron {
+  flex: none;
+  color: var(--app-muted);
+  transition: transform var(--app-motion-duration) var(--app-motion-ease), color var(--app-motion-duration) ease;
+}
+.log-section[data-expanded] .log-section-chevron {
+  transform: rotate(90deg);
+  color: var(--app-accent-text);
+}
+.log-section-toggle:is(:hover, :focus-visible) .log-section-chevron {
+  color: var(--app-accent-text);
+}
+.log-section-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.log-section-heading .log-section-edit {
+  min-height: 32px;
+  width: 32px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--app-muted);
+}
+.log-section-heading .log-section-edit:is(:hover, :focus-visible) {
+  border-color: var(--app-border);
+  background: var(--app-active);
+  color: var(--app-accent-text);
+}
+.log-sections .log-section-body {
+  margin: 2px 0 12px 14px;
+  padding: 2px 0 2px 14px;
+  border-inline-start: 2px solid var(--app-border);
+}
+
 .log-section-title-field {
-  display: grid; gap: .35rem; margin-block-end: .75rem;
-  font-size: 13px; font-weight: 600; color: var(--app-muted);
+  display: grid;
+  gap: 6px;
+  margin-block-end: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-muted);
 }
-.log-section-title-field > input { width: 100%; font-size: 1rem; font-weight: 400; }
+.log-section-title-field > input {
+  width: 100%;
+  font-size: 15px;
+  font-weight: 500;
+}
+.log-focus-card .focus-editor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 10px 6px;
+}
+.log-focus-card .focus-editor-actions > p[role="alert"] {
+  flex: 1 0 100%;
+  margin: 0 0 2px;
+}
+.log-focus-card .focus-editor-actions > .note-button {
+  margin: 0;
+  min-height: var(--app-detail-action-height);
+}
+.log-focus-card .focus-editor-actions > .log-section-delete {
+  margin-inline-start: auto;
+  min-height: var(--app-detail-action-height);
+}
+
 .workspace-context-menu.log-actions-popover {
-  position: fixed; inset: auto; margin: 0; width: max-content;
-  max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 148px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  padding: 5px;
+  overflow: auto;
 }
-.log-actions-popover > .relation-entry-link {
-  display: block; padding: 7px 9px; border: 0; border-radius: 5px;
-  background: transparent; color: var(--app-text); text-decoration: none;
+.workspace-context-menu.log-actions-popover:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.log-actions-popover > .relation-entry-link:is(:hover, :focus-visible) { background: var(--app-active); }
-.log-actions-popover.workspace-context-menu > .danger { color: var(--app-danger); }
+.workspace-context-menu.log-actions-popover > :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--skin-radius, 5px);
+  background: transparent;
+  color: var(--app-text);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: none;
+}
+.workspace-context-menu.log-actions-popover > :is(button, a):hover {
+  background: var(--app-active);
+  color: var(--app-accent-text);
+  text-decoration: none;
+  outline: none;
+  box-shadow: none;
+}
+.workspace-context-menu.log-actions-popover > :is(button, a):focus-visible {
+  background: var(--app-active);
+  color: var(--app-accent-text);
+  text-decoration: none;
+  outline: 1px solid var(--app-accent);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+.workspace-context-menu.log-actions-popover > button[data-danger] {
+  color: var(--app-danger);
+}
+.workspace-context-menu.log-actions-popover > button[data-danger]:hover {
+  background: color-mix(in srgb, var(--app-danger) 12%, var(--app-surface));
+  color: var(--app-danger);
+}
+.workspace-context-menu.log-actions-popover > button[data-danger]:focus-visible {
+  background: color-mix(in srgb, var(--app-danger) 12%, var(--app-surface));
+  color: var(--app-danger);
+  outline-color: var(--app-danger);
+}
+.log-actions-divider {
+  margin: 3px 4px;
+  border: 0;
+  border-top: 1px solid var(--app-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log-section-chevron { transition: none; }
+}
+@media (max-width: 640px) {
+  .log-sections .log-section-body {
+    margin-inline-start: 6px;
+    padding-inline-start: 10px;
+  }
+}

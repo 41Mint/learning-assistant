@@ -739,7 +739,8 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .knowledge-log-citation:focus-within .knowledge-citation-tooltip { visibility: visible; }
 .knowledge-text-button { border: none; background: transparent; color: var(--app-muted); padding: 4px; font-size: 12px; cursor: pointer; }
 .knowledge-text-button:hover { color: var(--app-accent); text-decoration: underline; }
-.knowledge-text-button.danger { color: #ef4444; }
+.knowledge-text-button.danger { color: var(--app-danger); }
+.knowledge-text-button.danger:hover { color: var(--app-danger); }
 .knowledge-log-links { margin-bottom: 20px; }
 .knowledge-log-links summary { cursor: pointer; font-size: 14px; }
 .knowledge-link-form { padding: 4px 0 10px; }
@@ -879,7 +880,6 @@ textarea.markdown-editor-view, .markdown-source-highlight {
   .growth-folder-content > header h2 { flex-basis: 100%; }
   .growth-folder-content > header .growth-history-tools { margin-inline-end: auto; }
 }
-.growth-card-menu button[data-danger] { color: var(--color-red-500, #e34f5c); }
 .growth-summary[draggable="true"] { cursor: grab; }
 .growth-card-slot { --growth-card-menu-height: 30px; min-width: 0; }
 .growth-card-slot[data-insertion-side] { position: relative; }
@@ -1443,6 +1443,11 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .workspace-context-menu.review-suggestion-menu { position: fixed; inset: auto; width: 190px; max-width: calc(100vw - 16px); margin: 0; }
 .workspace-context-menu-title { max-width: 144px; padding: 4px 9px; color: var(--app-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .workspace-context-menu button:where(:not(.note-button)) { width: 100%; border: 0; padding: 7px 9px; border-radius: 5px; color: var(--app-text); background: transparent; text-align: left; cursor: pointer; }
+.workspace-context-menu button[data-danger] { color: var(--app-danger); }
+.workspace-context-menu button[data-danger]:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--app-danger) 12%, var(--app-surface));
+  color: var(--app-danger);
+}
 .workspace-context-menu.markdown-insert-panel {
   position: fixed; inset: auto; width: min(326px, calc(100vw - 16px)); min-width: 0; margin: 0;
   padding: 6px; overflow: auto; overscroll-behavior: contain; box-shadow: var(--app-picker-shadow);

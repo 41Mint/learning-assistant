@@ -15,6 +15,7 @@ interface MenuAnchor {
   section?: StudyLogSection;
   x: number;
   y: number;
+  alignEnd?: boolean;
 }
 
 function LogActionsPopover({ anchor, children, close }: { anchor: MenuAnchor; children: ReactNode; close: () => void }) {
@@ -23,7 +24,8 @@ function LogActionsPopover({ anchor, children, close }: { anchor: MenuAnchor; ch
     const element = menu.current;
     if (!element) return;
     element.showPopover({ source: anchor.trigger });
-    element.style.left = Math.max(8, Math.min(anchor.x, window.innerWidth - element.offsetWidth - 8)) + 'px';
+    const rawLeft = anchor.alignEnd ? anchor.x - element.offsetWidth : anchor.x;
+    element.style.left = Math.max(8, Math.min(rawLeft, window.innerWidth - element.offsetWidth - 8)) + 'px';
     element.style.top = Math.max(8, Math.min(anchor.y, window.innerHeight - element.offsetHeight - 8)) + 'px';
     element.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true });
     const dismiss = () => element.hidePopover();
@@ -98,7 +100,7 @@ export default function LogSections({ log, persisted = true, importButton, onEdi
     {persisted && <button ref={more} type="button" className="workspace-icon-button" title="当天日志操作" aria-label="当天日志操作"
       aria-expanded={Boolean(menu && !menu.section)} onClick={({ currentTarget }) => {
         const box = currentTarget.getBoundingClientRect();
-        setMenu(menu && !menu.section ? null : { trigger: currentTarget, x: box.left, y: box.bottom + 4 });
+        setMenu(menu && !menu.section ? null : { trigger: currentTarget, x: box.right, y: box.bottom + 6, alignEnd: true });
       }}>⋯</button>}
   </>;
 
@@ -109,14 +111,14 @@ export default function LogSections({ log, persisted = true, importButton, onEdi
           ? <h4 className="log-single-title"><HighlightedText text={first.title} words={search?.words} /></h4> : undefined} />
     </div> : <>
       <div className="history-note-actions log-section-actions">
-        {sections.length > 1 && <button type="button" className="knowledge-text-button log-toggle-all"
+        {sections.length > 1 && <button type="button" className="log-toggle-all"
           onClick={() => updateOpen(allOpen ? [] : sections.map(({ id }) => id))}>{allOpen ? '全部收起' : '全部展开'}</button>}
         {actions}
       </div>
       {sections.map((section) => {
         const expanded = openIds.includes(section.id);
         const bodyId = prefix + section.id;
-        return <section key={section.id} data-log-section={section.id} className="log-section">
+        return <section key={section.id} data-log-section={section.id} data-expanded={expanded || undefined} className="log-section">
           <div className="log-section-heading" onContextMenu={(event) => {
             if (event.shiftKey && event.button === 2) return;
             event.preventDefault();
@@ -125,8 +127,10 @@ export default function LogSections({ log, persisted = true, importButton, onEdi
             setMenu({ section, trigger, x: event.clientX || box.left, y: event.clientY || box.bottom });
           }}>
             <h4><button type="button" className="log-section-toggle" aria-expanded={expanded} aria-controls={bodyId} onClick={() => toggle(section.id)}>
-              <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
-              <span><HighlightedText text={section.title} words={search?.words} /></span>
+              <svg className="log-section-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 3.5 10.5 8 6 12.5" />
+              </svg>
+              <span className="log-section-title"><HighlightedText text={section.title} words={search?.words} /></span>
             </button></h4>
             <button type="button" className="workspace-icon-button log-section-edit" data-edit-log-section={section.id}
               title="编辑本节" aria-label={'编辑本节 · ' + section.title} onClick={() => onEdit(section)}>
@@ -148,7 +152,8 @@ export default function LogSections({ log, persisted = true, importButton, onEdi
       </> : <>
         {first && importButton}
         <RelationLink kind="log" id={log.id} />
-        <button type="button" className="knowledge-text-button danger" onClick={() => setDeleting(true)}>删除当天日志</button>
+        <hr className="log-actions-divider" aria-hidden="true" />
+        <button type="button" data-danger onClick={() => setDeleting(true)}>删除当天日志</button>
       </>}
     </LogActionsPopover>}
     {deleting && <TrashLogDialog log={log} onMoved={onMoved} onClose={() => { setDeleting(false); more.current?.focus(); }} />}
