@@ -8,8 +8,10 @@ export function useScrollToSearchMatch(container: RefObject<HTMLElement | null>,
     const frame = window.requestAnimationFrame(() => {
       const area = container.current;
       if (!area || area.closest('[hidden]')) return;
-      const match = area.querySelector('[data-search-body] .search-match') ?? area.querySelector('.search-match');
-      (match ?? area).scrollIntoView({ block: match ? 'center' : 'start', inline: 'nearest', behavior: 'instant' });
+      const section = search.sectionId && area.querySelector(`[data-log-section="${CSS.escape(search.sectionId)}"]`);
+      const target = section || area;
+      const match = target.querySelector('[data-search-body] .search-match') ?? target.querySelector('.search-match');
+      (match ?? target).scrollIntoView({ block: match ? 'center' : 'start', inline: 'nearest', behavior: 'instant' });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [container, search, content]);

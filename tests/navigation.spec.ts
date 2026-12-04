@@ -55,10 +55,10 @@ test('今日正文使用草稿，编辑期间计时可继续，取消与保存�
   await page.goto('/');
   await page.clock.install();
   await page.getByRole('button', { name: '▶️ 开始', exact: true }).click();
-  const edit = page.locator('.study-log-card').getByRole('button', { name: '编辑', exact: true });
-  await edit.click();
+  const write = page.locator('.study-log-card').getByRole('button', { name: '写日志', exact: true });
+  await write.click();
   const editor = page.getByRole('form', { name: '今日记录编辑表单' });
-  await expect(page.getByRole('button', { name: '导入图文学习记录' })).toBeHidden();
+  await expect(page.getByRole('button', { name: '导入 Markdown' })).toBeHidden();
   await expect(page.getByTestId('timer-display')).toBeHidden();
   await page.clock.runFor(2000);
   await expect(page.locator('.session-status')).toContainText('24:58');
@@ -70,7 +70,7 @@ test('今日正文使用草稿，编辑期间计时可继续，取消与保存�
   await editor.getByRole('button', { name: '取消编辑', exact: true }).click();
   await expect(page.locator('.study-log-card')).not.toContainText('这份草稿要取消。');
   await expect(page.getByTestId('timer-display')).toHaveText('24:58');
-  await edit.click();
+  await write.click();
   await editor.getByLabel('学习内容（Markdown）').fill('## 本次记录已保存');
   await editor.getByRole('button', { name: '保存记录', exact: true }).click();
   await page.reload();
@@ -85,7 +85,7 @@ test('历史草稿在切换入口后保留，长笔记可用固定导航直接�
   });
   await navigate(page, '历史回顾');
   await page.getByLabel('定位学习日期').fill('2026-11-04');
-  await page.getByRole('button', { name: '编辑 / 补充记录', exact: true }).click();
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
   await page.getByLabel('历史学习内容', { exact: true }).fill('尚未保存的补充内容');
   await navigate(page, '数据管理');
   await navigate(page, '历史回顾');
@@ -191,7 +191,7 @@ test('侧栏主题按钮跟随系统默认，可用键盘切换并在刷新后�
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(daylight).toBeVisible();
 
-  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  await page.getByRole('button', { name: '写日志', exact: true }).click();
   const editor = page.getByLabel('学习内容（Markdown）');
   await editor.fill('今天练习 `Tilemap`。');
   await page.getByRole('button', { name: '预览', exact: true }).click();

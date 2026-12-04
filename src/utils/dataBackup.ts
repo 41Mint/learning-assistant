@@ -1,8 +1,8 @@
 import { IMAGE_PREFIX, referencedImageIds } from './imageStorage';
 import type { StoredImage } from './imageStorage';
 import { isCalendarDate, LEGACY_LOG_PREFIX, STORAGE_KEYS } from './storage';
-import type { GrowthData, LearningTask, StoredKnowledgeData, StudyLog, TrashedStudyLog } from '../types';
-import { isTrashedLog } from './studyLogs';
+import type { GrowthData, LearningTask, StoredKnowledgeData, StudyLog, StudyLogSection, TrashedStudyLog } from '../types';
+import { isTrashedLog, logSectionContent } from './studyLogs';
 import type { StoredStudyLog } from './studyLogs';
 import type { StoredProjectCodeData } from '../types/projectCode';
 import { emptyKnowledge, validateKnowledge } from './knowledge';
@@ -28,7 +28,7 @@ interface BackupData {
 }
 export interface BackupFile {
   format: 'learning-assistant-backup';
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   exportedAt: string;
   data: BackupData;
   images: BackupImage[];
@@ -39,9 +39,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 function strings(value: unknown): value is string[] { return Array.isArray(value) && value.every((item) => typeof item === 'string'); }
 function number(value: unknown): value is number { return typeof value === 'number' && Number.isFinite(value) && value >= 0; }
+function validSections(sections: unknown, content: string): boolean {
+  if (sections === undefined) return true;
+  return Array.isArray(sections) && sections.every((section): section is StudyLogSection => isRecord(section)
+    && typeof section.id === 'string' && Boolean(section.id.trim()) && typeof section.title === 'string' && Boolean(section.title.trim())
+    && typeof section.content === 'string' && number(section.updatedAt))
+    && new Set(sections.map(({ id }) => id)).size === sections.length && logSectionContent(sections) === content;
+}
 function isLog(value: unknown): value is StoredStudyLog {
   return isRecord(value) && typeof value.id === 'string' && isCalendarDate(value.date) && number(value.duration)
-    && typeof value.content === 'string' && strings(value.tags) && strings(value.knowledgePoints)
+    && typeof value.content === 'string' && validSections(value.sections, value.content) && strings(value.tags) && strings(value.knowledgePoints)
     && (value.taskIds === undefined || strings(value.taskIds) && new Set(value.taskIds).size === value.taskIds.length)
     && number(value.createdAt) && number(value.updatedAt) && (value.deletedAt === undefined || number(value.deletedAt));
 }
@@ -59,7 +66,7 @@ function optionalRecord(value: unknown): Record<string, unknown> | null {
 export function parseBackup(value: unknown): BackupFile {
   if (!isRecord(value) || value.format !== 'learning-assistant-backup'
     || (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4
-      && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9)
+      && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10)
     || typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt)) || !isRecord(value.data)) {
     throw new Error('无法识别该备份，请选择由学习助手导出的 JSON 文件。');
   }
@@ -150,7 +157,8 @@ export async function createBackup(): Promise<BackupFile> {
   const assets = await readBackupAssets();
   raw.projectCode = assets.projectCode;
   const images = await Promise.all(assets.images.map(encodeImage));
-  return parseBackup({ format: 'learning-assistant-backup', version: 9, exportedAt: new Date().toISOString(), data: raw, images });
+  const version = stored.some((log) => log.sections !== undefined) ? 10 : 9;
+  return parseBackup({ format: 'learning-assistant-backup', version, exportedAt: new Date().toISOString(), data: raw, images });
 }
 
 export async function restoreBackup(backup: BackupFile): Promise<void> {

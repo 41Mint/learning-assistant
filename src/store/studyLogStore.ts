@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { STORAGE_KEYS, LEGACY_LOG_PREFIX, generateId, getTodayDate, isCalendarDate } from '../utils/storage';
-import { createTodayLogDraft, isEmptyLogContent, isTrashedLog, logsWithTaskLinks, readStoredLogs } from '../utils/studyLogs';
-import type { StoredStudyLog } from '../utils/studyLogs';
-import type { LearningTask, StudyLog, TrashedStudyLog } from '../types';
+import { createTodayLogDraft, defaultSectionTitle, getLogSections, isEmptyLogContent, isTrashedLog, logSectionContent, logsWithTaskLinks, readStoredLogs } from '../utils/studyLogs';
+import type { SectionInput, StoredStudyLog } from '../utils/studyLogs';
+import type { LearningTask, StudyLog, StudyLogSection, TrashedStudyLog } from '../types';
 
 function migrateLegacyLogs(logs: StoredStudyLog[]): StoredStudyLog[] {
   const knownDates = new Set(logs.map((log) => log.date));
@@ -48,6 +48,24 @@ function saveStoredLogs(stored: StoredStudyLog[]) {
   return { ...splitLogs(stored), error: '' };
 }
 
+function persistLog(stored: StoredStudyLog[], log: StudyLog) {
+  const previous = stored.find(({ id }) => id === log.id);
+  if (previous && isTrashedLog(previous)) throw new Error('日志已在回收站，请先恢复再保存。');
+  if (stored.some((item) => item.id !== log.id && item.date === log.date && !isTrashedLog(item))) {
+    throw new Error('这一天已有学习日志，请重新打开后再保存。');
+  }
+  // Task links are edited independently while a note draft may still be open.
+  const updated = { ...log, taskIds: previous?.taskIds, updatedAt: Date.now() };
+  return saveStoredLogs(previous ? stored.map((item) => item.id === log.id ? updated : item) : [...stored, updated]);
+}
+
+function checkOriginalSection(current: StudyLogSection | undefined, original: StudyLogSection) {
+  // A metadata-only edit can change a legacy log's timestamp without changing its section.
+  if (!current || current.id !== original.id || current.content !== original.content || current.title !== original.title) {
+    throw new Error('这一小节已被修改或删除。请先复制本次草稿，再重新打开小节核对。');
+  }
+}
+
 interface StudyLogStore {
   logs: StudyLog[];
   trashedLogs: TrashedStudyLog[];
@@ -62,6 +80,8 @@ interface StudyLogStore {
 
   // 保存日志
   saveLog: (log: StudyLog) => void;
+  saveLogSection: (log: StudyLog, section: SectionInput, original?: StudyLogSection, addedTags?: string[]) => void;
+  removeLogSection: (logId: string, original: StudyLogSection) => void;
   trashLog: (id: string) => void;
   restoreLog: (id: string, date: string) => void;
   appendToDate: (date: string, content: string) => void;
@@ -121,7 +141,7 @@ export const useStudyLogStore = create<StudyLogStore>((set, get) => ({
     } else {
       log = createTodayLogDraft();
 
-      try { get().saveLog(log); }
+      try { get().saveLog(log); return get().currentLog!; }
       catch (error) {
         set({ error: '无法创建今日日志，请检查浏览器存储后重试。' });
         throw error;
@@ -134,13 +154,52 @@ export const useStudyLogStore = create<StudyLogStore>((set, get) => ({
   saveLog: (log: StudyLog) => {
     const stored = readStoredLogs();
     const previous = stored.find(({ id }) => id === log.id);
-    if (previous && isTrashedLog(previous)) throw new Error('日志已在回收站，请先恢复再保存。');
-    if (stored.some((item) => item.id !== log.id && item.date === log.date && !isTrashedLog(item))) {
-      throw new Error('这一天已有学习日志，请重新打开后再保存。');
+    if (previous && previous.updatedAt !== log.updatedAt && previous.content !== log.content) {
+      throw new Error('这篇正文已有新的保存内容，请重新打开后再保存。');
     }
-    // Task links are edited independently and may have changed while a note draft was open.
-    const updatedLog = { ...log, taskIds: previous?.taskIds, updatedAt: Date.now() };
-    set(saveStoredLogs(previous ? stored.map((item) => item.id === log.id ? updatedLog : item) : [...stored, updatedLog]));
+    if (previous?.sections && previous.content !== log.content) {
+      if (previous.sections.length > 1) throw new Error('这篇日志包含多个小节，请打开对应小节编辑。');
+      const first = previous.sections[0];
+      const sections = isEmptyLogContent(log.content, log.date) ? [] : [{
+        id: first?.id ?? log.id, title: first?.title ?? defaultSectionTitle(log.content, log.date, 0),
+        content: log.content, updatedAt: Date.now(),
+      }];
+      set(persistLog(stored, { ...log, sections, content: logSectionContent(sections) }));
+    } else {
+      set(persistLog(stored, previous?.sections ? { ...log, sections: previous.sections } : log));
+    }
+  },
+
+  saveLogSection: (snapshot, input, original, addedTags = []) => {
+    if (!input.id || !input.content.trim()) throw new Error('请填写小节内容。');
+    const stored = readStoredLogs();
+    const previous = stored.find(({ id }) => id === snapshot.id);
+    if (previous && isTrashedLog(previous)) throw new Error('日志已在回收站，请先恢复再保存。');
+    if (!previous && (original || getLogSections(snapshot).length)) throw new Error('日志已不存在，请重新打开后再保存。');
+    if (previous && previous.date !== snapshot.date) throw new Error('日志日期已变更，请重新打开后再保存。');
+    const log = previous ?? snapshot;
+    const sections = getLogSections(log);
+    const index = sections.findIndex(({ id }) => id === input.id);
+    if (original) checkOriginalSection(sections[index], original);
+    else if (index >= 0) throw new Error('这一小节已经保存，请重新打开后再编辑。');
+    const title = input.title.trim() || defaultSectionTitle(input.content, log.date, index < 0 ? sections.length : index, sections.filter(({ id }) => id !== input.id));
+    const current = sections[index];
+    const unchanged = current?.title === title && current.content === input.content;
+    const tags = [...new Set([...log.tags, ...addedTags])];
+    if (unchanged && tags.length === log.tags.length) return;
+    const section = { ...input, title, updatedAt: unchanged ? current.updatedAt : Date.now() };
+    const next = index < 0 ? [...sections, section] : sections.map((item) => item.id === input.id ? section : item);
+    set(persistLog(stored, { ...log, tags, sections: next, content: logSectionContent(next) }));
+  },
+
+  removeLogSection: (logId, original) => {
+    const stored = readStoredLogs();
+    const log = stored.find((item) => item.id === logId && !isTrashedLog(item));
+    if (!log) throw new Error('日志已不存在，请重新打开后再试。');
+    const sections = getLogSections(log);
+    checkOriginalSection(sections.find(({ id }) => id === original.id), original);
+    const next = sections.filter(({ id }) => id !== original.id);
+    set(persistLog(stored, { ...log, sections: next, content: logSectionContent(next) }));
   },
 
   trashLog: (id) => {
@@ -164,12 +223,9 @@ export const useStudyLogStore = create<StudyLogStore>((set, get) => ({
 
   appendToDate: (date, content) => {
     const existing = readStoredLogs().find((log) => log.date === date && !isTrashedLog(log));
-    const now = Date.now();
-    const log: StudyLog = existing ?? {
-      id: generateId(), date, duration: 0, content: '', tags: [], knowledgePoints: [], createdAt: now, updatedAt: now,
-    };
-    const emptyHeading = isEmptyLogContent(log.content, date);
-    get().saveLog({ ...log, content: emptyHeading ? content : `${log.content.trimEnd()}\n\n---\n\n${content}` });
+    const log = existing ?? createTodayLogDraft(date);
+    if (!log.sections && isEmptyLogContent(log.content, date)) get().saveLog({ ...log, content });
+    else get().saveLogSection(log, { id: generateId(), title: '', content });
   },
 
   updateLogContent: (id, content, originalContent, addedTags) => {
@@ -190,9 +246,7 @@ export const useStudyLogStore = create<StudyLogStore>((set, get) => ({
 
   updateContent: (content: string) => {
     const currentLog = get().currentLog;
-    if (currentLog) {
-      get().saveLog({ ...currentLog, content });
-    }
+    if (currentLog) get().updateLogContent(currentLog.id, content, currentLog.content);
   },
 
   changeTag: (logId, tag, add) => {

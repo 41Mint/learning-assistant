@@ -15,7 +15,7 @@ test('Day 03 实际日志保留截图，在 Input Direction 旁预览并定位 U
 
   await page.goto('/#history/2026-11-19');
   const history = page.locator('#study-history');
-  await history.getByRole('button', { name: '导入图文学习记录', exact: true }).click();
+  await history.getByRole('button', { name: '导入 Markdown', exact: true }).click();
   const importer = page.getByRole('dialog', { name: '导入图文学习记录', exact: true });
   await importer.getByLabel('Markdown 文件', { exact: true }).setInputFiles(source!);
   await importer.getByLabel('配套图片', { exact: true }).setInputFiles((await readdir(images)).map((name) => path.join(images, name)));
@@ -33,7 +33,7 @@ test('Day 03 实际日志保留截图，在 Input Direction 旁预览并定位 U
   await version.getByLabel('版本说明（可选）').fill('Day 03：读取 Gameplay/Move');
   await version.getByRole('button', { name: '保存版本', exact: true }).click();
   await expect(attachments.getByRole('link', { name: /PlayerController\.cs/ })).toBeVisible();
-  await history.getByRole('button', { name: '编辑 / 补充记录', exact: true }).click();
+  await history.getByRole('button', { name: '编辑', exact: true }).click();
   const editor = history.getByRole('form', { name: '历史记录编辑表单' });
   const body = editor.getByLabel('历史学习内容', { exact: true });
   // Only change the isolated browser copy; remove the duplicated full script, then cite Update beside the image.

@@ -10,6 +10,7 @@ import { PRACTICE_IDEAS_LABEL, PRACTICE_RECORDS_LABEL } from '../utils/growthLab
 export interface SearchLocation {
   page: 'history' | 'knowledge' | 'code';
   id: string;
+  sectionId?: string;
   words: string[];
   inSource: boolean;
 }
@@ -38,8 +39,9 @@ export function readWorkspaceHash() {
     const id = decodeURIComponent(value);
     const decodedDetail = decodeURIComponent(detail);
     const words = searchWords(params.get('find') ?? '');
-    const search: SearchLocation | null = id && words.length && (page === 'history' || page === 'knowledge' || page === 'code')
-      ? { page, id, words, inSource: page === 'code' && params.get('source') === '1' } : null;
+    const sectionId = page === 'history' ? params.get('section') || undefined : undefined;
+    const search: SearchLocation | null = id && (words.length || sectionId) && (page === 'history' || page === 'knowledge' || page === 'code')
+      ? { page, id, sectionId, words, inSource: page === 'code' && params.get('source') === '1' } : null;
     const relation: RelationNodeRef | null = page === 'relations' && decodedDetail && (id === 'log' || id === 'entry' || id === 'code')
       ? { kind: id, id: decodedDetail } : null;
     const groupId = page === 'path' ? params.get('group') : null;

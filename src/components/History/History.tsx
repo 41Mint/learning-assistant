@@ -1,19 +1,18 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useStudyLogStore } from '../../store/studyLogStore';
 import { getTodayDate } from '../../utils/storage';
-import CollapsibleNote from '../common/CollapsibleNote';
+import LogSections from '../StudyLog/LogSections';
+import { createTodayLogDraft } from '../../utils/studyLogs';
 import HighlightedText from '../common/HighlightedText';
 import { useScrollToSearchMatch } from '../common/useScrollToSearchMatch';
 import KnowledgeLinks from '../Knowledge/KnowledgeLinks';
 import CodeLinksPanel from '../ProjectCode/CodeLinksPanel';
-import RelationLink from '../Relations/RelationLink';
 import { useWorkspaceStore } from '../../store/workspaceStore';
-import LogContentEditor from '../StudyLog/LogContentEditor';
 import type { LogEditingProps } from '../StudyLog/LogContentEditor';
-import TrashLogButton from '../StudyLog/TrashLogButton';
 import LogMetadataField from '../StudyLog/LogMetadataField';
 import LogTaskLinks from '../StudyLog/LogTaskLinks';
 import useMarkdownImport from '../StudyLog/useMarkdownImport';
+import useLogSectionEditor from '../StudyLog/useLogSectionEditor';
 
 interface CalendarDay {
   date: string; // YYYY-MM-DD
@@ -37,10 +36,13 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
   const currentMonth = useMemo(() => calendarView.date === selectedDate ? calendarView.month : new Date(`${selectedDate}T12:00:00`), [calendarView, selectedDate]);
   const [message, setMessage] = useState('');
   const [deletedDate, setDeletedDate] = useState('');
-  const editButton = useRef<HTMLButtonElement>(null);
   const record = useRef<HTMLDivElement>(null);
   const selectedLog = selectedDate ? getLogByDate(selectedDate) : null;
   const search = searchLocation?.page === 'history' && searchLocation.id === selectedDate ? searchLocation : null;
+  const { edit, editor } = useLogSectionEditor({ draft, setDraft }, 'history', (log, result) => {
+    setMessage(result === 'saved' ? '补充内容已保存。' : '小节已删除。');
+    if (selectedDate !== log.date || search?.sectionId) openLog(log.date);
+  });
   useScrollToSearchMatch(record, search, selectedLog?.content);
 
   const selectDate = (date: string) => {
@@ -142,11 +144,10 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
     selectDate(getTodayDate());
   };
 
-  const handleDayClick = (day: CalendarDay) => {
-    if (day.hasLog) {
-      selectDate(day.date);
-    }
-  };
+  const emptyDay = useMemo(() => createTodayLogDraft(selectedDate), [selectedDate]);
+  const log = selectedLog ?? emptyDay;
+  const sections = <LogSections key={log.date} log={log} persisted={Boolean(selectedLog)} search={search} importButton={importButton}
+    onEdit={(section) => { setMessage(''); edit(log, section); }} onMoved={() => setDeletedDate(log.date)} />;
 
   const reading = (
     <div className="module-card history-card" hidden={Boolean(draft)}>
@@ -185,8 +186,7 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
             <button
               key={index}
               type="button"
-              onClick={() => handleDayClick(day)}
-              disabled={!day.hasLog}
+              onClick={() => selectDate(day.date)}
               aria-label={`${day.date}${day.hasLog ? `，学习 ${day.duration} 分钟` : '，无记录'}`}
               aria-pressed={isSelected}
               data-today={day.isToday || undefined}
@@ -213,6 +213,11 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
               <span>学习时长 {selectedLog.duration} 分钟</span>
             </div>
 
+            <div className="history-editor">
+              {sections}
+              {message && <p role="status">{message}</p>}
+            </div>
+
             <LogMetadataField key={'tags-' + selectedLog.id} label="标签" sectionLabel="编辑标签" placeholder="例如 Unity、C#、算法"
               items={selectedLog.tags} searchWords={search?.words}
               onAdd={(tag) => changeTag(selectedLog.id, tag, true)} onRemove={(tag) => changeTag(selectedLog.id, tag, false)}
@@ -229,24 +234,6 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
             <LogTaskLinks key={selectedLog.id + '-tasks'} log={selectedLog} />
             <KnowledgeLinks key={selectedLog.id} logId={selectedLog.id} legacyPoints={selectedLog.knowledgePoints} />
             <CodeLinksPanel key={selectedLog.id + '-code'} target={{ kind: 'log', id: selectedLog.id }} title="项目代码" />
-
-            <div className="history-editor">
-              <CollapsibleNote
-                key={selectedLog.id}
-                content={selectedLog.content}
-                search={search}
-                actions={<>
-                  {importButton}
-                  <button ref={editButton} type="button" className="note-button" onClick={() => {
-                    setMessage('');
-                    setDraft(selectedLog);
-                  }}>编辑 / 补充记录</button>
-                  <RelationLink kind="log" id={selectedLog.id} />
-                  <TrashLogButton log={selectedLog} onMoved={() => setDeletedDate(selectedLog.date)} />
-                </>}
-              />
-              {message && <p role="status">{message}</p>}
-            </div>
           </div>
         </div>
       )}
@@ -262,7 +249,7 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
           {selectedDate === deletedDate
             ? <p role="status">日志已移入<a href="#data">回收站</a>。</p>
             : <p className="text-sm text-gray-500 dark:text-gray-400">该日期暂无学习记录。</p>}
-          <div className="history-note-actions">{importButton}</div>
+          {sections}
         </div>
       )}
     </div>
@@ -270,14 +257,7 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
 
   return (
     <div id="study-history">
-      {draft && <LogContentEditor key={draft.id} log={draft} kind="history" onClose={(saved) => {
-        setDraft(null);
-        if (saved) {
-          setMessage('补充内容已保存。');
-          if (selectedDate !== draft.date) openLog(draft.date);
-        }
-        window.requestAnimationFrame(() => editButton.current?.focus());
-      }} />}
+      {editor}
       {reading}
       {importDialog}
     </div>

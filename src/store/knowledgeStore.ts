@@ -8,6 +8,7 @@ import { citeGeneratedEntry } from '../utils/knowledgeLogCitation';
 import { entryCodeIds } from '../utils/projectCode';
 import { cleanRelationAnnotation } from '../utils/relationAnnotation';
 import { generateId, STORAGE_KEYS } from '../utils/storage';
+import type { LogSectionEdit } from '../utils/studyLogs';
 import { storedStudyLogIds, useStudyLogStore } from './studyLogStore';
 import { useProjectCodeStore } from './projectCodeStore';
 
@@ -64,7 +65,7 @@ interface KnowledgeStore extends StoredKnowledgeData {
   trashEntry: (id: string) => void;
   restoreEntry: (id: string, names?: Pick<KnowledgeEntry, 'title' | 'aliases'>) => Promise<void>;
   linkLog: (entryId: string, logId: string, note: string, annotation?: RelationAnnotation) => void;
-  saveReviewedLog: (logId: string, content: string, originalContent: string, suggestions: LogReviewSuggestion[], draft?: StudyLog) => void;
+  saveReviewedLog: (logId: string, content: string, originalContent: string, suggestions: LogReviewSuggestion[], draft?: StudyLog, sectionEdit?: LogSectionEdit) => void;
   unlinkLog: (id: string) => void;
   relate: (sourceId: string, targetId: string, annotation?: RelationAnnotation) => void;
   removeRelation: (id: string) => void;
@@ -202,10 +203,10 @@ export const useKnowledgeStore = create<KnowledgeStore>((set, get) => {
         },
       });
     },
-    saveReviewedLog: (logId, content, originalContent, suggestions, draft) => {
+    saveReviewedLog: (logId, content, originalContent, suggestions, draft, sectionEdit) => {
       const study = useStudyLogStore.getState();
       const log = draft ?? study.logs.find(({ id }) => id === logId);
-      if (!log || log.content !== originalContent) throw new Error('日志已有修改，请重新打开后再整理。');
+      if (!log || (!sectionEdit && log.content !== originalContent)) throw new Error('日志已有修改，请重新打开后再整理。');
       const tags = new Set(log.tags.map(normalizedName));
       const addedTags: string[] = [];
       const next = data();
@@ -241,8 +242,11 @@ export const useKnowledgeStore = create<KnowledgeStore>((set, get) => {
         linked.add(entryId);
         links.push({ id: generateId(), logId, entryId, note: suggestion.kind === 'link' ? suggestion.note.trim() : '' });
       }
-      const save = () => draft ? study.saveLog({ ...draft, content, tags: [...draft.tags, ...addedTags] })
-        : study.updateLogContent(logId, content, originalContent, addedTags);
+      const save = () => {
+        if (sectionEdit) study.saveLogSection(log, sectionEdit.section, sectionEdit.original, addedTags);
+        else if (draft) study.saveLog({ ...draft, content, tags: [...draft.tags, ...addedTags] });
+        else study.updateLogContent(logId, content, originalContent, addedTags);
+      };
       if (!links.length) { save(); return; }
       if (get().error) throw new Error(get().error);
       next.entries = [...next.entries, ...created];

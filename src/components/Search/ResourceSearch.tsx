@@ -122,7 +122,7 @@ export default function ResourceSearch({ triggerContent = '检索' }: { triggerC
           <button type="button" onClick={close} className="note-button secondary">关闭</button>
         </header>
         <input ref={input} className="search-input" type="search" autoComplete="off" aria-label="检索关键词"
-          placeholder={scope === 'history' ? '搜索日志日期、标签或正文' : '例如 Tilemap、InputManager.cs'}
+          placeholder={scope === 'history' ? '搜索日期、标签、小节标题或正文' : '例如 Tilemap、InputManager.cs'}
           value={query} onChange={(event) => setQuery(event.target.value)} />
         <div className="search-filters" role="group" aria-label="按资料类型筛选">
           <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>全部</button>

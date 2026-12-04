@@ -723,7 +723,7 @@ test('日志引用固定代码版本，可预览行号、跳到整段并在新�
   await form.getByRole('button', { name: '保存版本', exact: true }).click();
   const source = panel.getByRole('link', { name: 'InputManager.cs', exact: true });
   const href = await source.getAttribute('href');
-  await page.getByRole('button', { name: '编辑 / 补充记录', exact: true }).click();
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
   const editor = page.getByRole('form', { name: '历史记录编辑表单' });
   const body = editor.getByLabel('历史学习内容', { exact: true });
   await body.fill('看看输入设置。 ');

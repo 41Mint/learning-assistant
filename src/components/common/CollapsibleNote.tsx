@@ -6,7 +6,12 @@ import MarkdownContent from './MarkdownContent';
 
 const PREVIEW_HEIGHT = 320;
 
-export default function CollapsibleNote({ content, actions, search }: { content: string; actions?: ReactNode; search?: SearchLocation | null }) {
+export default function CollapsibleNote({ content, actions, afterActions, search }: {
+  content: string;
+  actions?: ReactNode;
+  afterActions?: ReactNode;
+  search?: SearchLocation | null;
+}) {
   const contentId = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -47,6 +52,7 @@ export default function CollapsibleNote({ content, actions, search }: { content:
           </button>
         )}
       </div>
+      {afterActions}
       <div id={contentId} ref={previewRef} className="collapsible-note-window"
         data-expanded={expanded} data-can-collapse={isLong || undefined} data-search-expanded={searchExpanded || undefined}>
         <div className="markdown-preview history-content" ref={bodyRef} data-search-body>

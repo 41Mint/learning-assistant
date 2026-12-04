@@ -9,7 +9,7 @@ const markdown = '# 学习步骤\n\nPPU 笔记\n\n![示意截图](images/step.pn
 
 async function openImport(page: Page, content = markdown) {
   await page.goto('/');
-  await page.getByRole('button', { name: '导入图文学习记录', exact: true }).click();
+  await page.getByRole('button', { name: '导入 Markdown', exact: true }).click();
   await expect(page.getByRole('dialog', { name: '导入图文学习记录', exact: true })).toBeVisible();
   await page.getByLabel('导入学习日期').fill(day);
   await page.getByLabel('Markdown 文件', { exact: true }).setInputFiles({ name: '学习整理.md', mimeType: 'text/markdown', buffer: Buffer.from(content) });
@@ -44,10 +44,86 @@ function savedImageIds(page: Page) {
   });
 }
 
+test('旧正文作为第一节，添加、改名和删除本节都保留当天记录', async ({ page }) => {
+  await page.goto('/#today');
+  const today = page.locator('#today');
+  await page.evaluate(async () => {
+    const { useStudyLogStore } = await import('/src/store/studyLogStore.ts');
+    const store = useStudyLogStore.getState();
+    store.saveLog({ ...store.getTodayLog(), content: '# 场景与节点\n\n第一段\n\n---\n\n第二段', tags: ['Godot'], duration: 25 });
+  });
+  await today.getByRole('button', { name: /添加小节/ }).click();
+  await today.getByLabel('小节标题（可选）').fill('碰撞层与遮罩');
+  await today.getByLabel('学习内容（Markdown）').fill('遮罩决定检测哪些层。');
+  await today.getByRole('button', { name: '保存记录' }).click();
+  await page.reload();
+  const original = today.locator('[data-log-section]').filter({ hasText: '场景与节点' });
+  const added = today.locator('[data-log-section]').filter({ hasText: '碰撞层与遮罩' });
+  await expect(original).toBeVisible();
+  await expect(original.getByText('第一段', { exact: true })).toBeHidden();
+  await expect(added.getByText('遮罩决定检测哪些层。')).toBeVisible();
+  const heading = original.getByRole('button', { name: '场景与节点', exact: true });
+  await heading.click({ button: 'right' });
+  const menu = today.getByRole('group', { name: '小节操作', exact: true });
+  await expect(menu.getByRole('button', { name: '展开本节' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(heading).toBeFocused();
+  await today.getByRole('button', { name: '全部展开' }).click();
+  await expect(original.getByRole('separator')).toBeVisible();
+  await added.getByRole('button', { name: /编辑/ }).click();
+  await today.getByLabel('小节标题（可选）').fill('物理遮罩');
+  await today.getByRole('button', { name: '保存记录' }).click();
+  await today.locator('[data-log-section]').filter({ hasText: '物理遮罩' }).getByRole('button', { name: /编辑/ }).click();
+  await today.getByRole('button', { name: '删除本节' }).click();
+  const dialog = today.getByRole('dialog', { name: '删除本节' });
+  await dialog.getByRole('button', { name: '取消' }).click();
+  await expect(today.getByLabel('小节标题（可选）')).toHaveValue('物理遮罩');
+  await today.getByRole('button', { name: '删除本节' }).click();
+  await dialog.getByRole('button', { name: '删除本节' }).click();
+  await expect(today.getByRole('button', { name: '编辑', exact: true })).toBeVisible();
+  await expect(today.getByText('第一段', { exact: true })).toBeVisible();
+  const saved = await page.evaluate(async () => (await import('/src/store/studyLogStore.ts')).useStudyLogStore.getState().currentLog);
+  expect(saved).toMatchObject({ duration: 25, tags: ['Godot'] });
+  expect(saved?.content).not.toContain('物理遮罩');
+});
+
+test('历史空日可写第一节，存储失败保留输入，取消添加和删除最后一节不影响日级数据', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto(`/#history/${day}`);
+  const history = page.locator('#study-history');
+  await history.getByRole('button', { name: '写日志' }).click();
+  const body = history.getByLabel('历史学习内容');
+  await body.fill('记录空日期的第一节');
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'learning-assistant:study-logs') {
+        Storage.prototype.setItem = write;
+        throw new Error('模拟写入失败');
+      }
+      write.call(this, key, value);
+    };
+  });
+  await history.getByRole('button', { name: '保存补充' }).click();
+  await expect(history.getByRole('alert')).toContainText('模拟写入失败');
+  await expect(body).toHaveValue('记录空日期的第一节');
+  await history.getByRole('button', { name: '保存补充' }).click();
+  await history.getByRole('button', { name: /添加小节/ }).click();
+  await body.fill('取消的草稿');
+  await history.getByRole('button', { name: '取消编辑' }).click();
+  await history.getByRole('button', { name: '编辑', exact: true }).click();
+  await expect(body).toHaveValue('记录空日期的第一节');
+  await history.getByRole('button', { name: '删除本节' }).click();
+  await history.getByRole('dialog', { name: '删除本节' }).getByRole('button', { name: '删除本节' }).click();
+  await expect(history.getByRole('button', { name: '写日志' })).toBeVisible();
+  expect(await page.evaluate(async (date) => (await import('/src/store/studyLogStore.ts')).useStudyLogStore.getState().getLogByDate(date)?.date, day)).toBe(day);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
 test('日志插入菜单可选择多张本地图片，确认后预览并随日志保存', async ({ page }) => {
   await page.goto('/#today');
   const today = page.getByRole('region', { name: '今日学习', exact: true });
-  await today.getByRole('button', { name: '编辑', exact: true }).click();
+  await today.getByRole('button', { name: '写日志', exact: true }).click();
   const editor = today.getByLabel('学习内容（Markdown）');
   await editor.fill('图片前图片后');
   await editor.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(0, 3));
@@ -100,7 +176,7 @@ test('历史日志右键插入表格并就地填表，分隔线保留独立块�
     useStudyLogStore.getState().appendToDate(date, '表格前表格后');
   }, day);
   await page.goto('/#history/' + day);
-  await page.getByRole('button', { name: '编辑 / 补充记录' }).click();
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
   const form = page.getByRole('form', { name: '历史记录编辑表单' });
   const editor = form.getByRole('textbox', { name: '历史学习内容', exact: true });
   await editor.fill('表格前表格后');
@@ -150,7 +226,7 @@ test('历史日志右键插入表格并就地填表，分隔线保留独立块�
 test('今日编辑可粘贴截图和替换选区，仅保存仍引用的图片且能从备份恢复', async ({ page, browser }) => {
   await page.goto('/#today');
   const today = page.getByRole('region', { name: '今日学习', exact: true });
-  const edit = today.getByRole('button', { name: '编辑', exact: true });
+  const edit = today.getByRole('button', { name: '写日志', exact: true });
   const editor = today.getByLabel('学习内容（Markdown）');
   await edit.click();
   const original = await editor.inputValue();
@@ -210,7 +286,7 @@ test('今日编辑可粘贴截图和替换选区，仅保存仍引用的图片�
 test('历史日志粘贴保存失败时保留正文草稿并回退新图片，可重试', async ({ page }) => {
   await importNote(page);
   const previousImages = await savedImageIds(page);
-  await page.getByRole('button', { name: '编辑 / 补充记录' }).click();
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
   const form = page.getByRole('form', { name: '历史记录编辑表单' });
   const editor = form.getByRole('textbox', { name: '历史学习内容', exact: true });
   await editor.press('Control+End');
@@ -259,7 +335,7 @@ test('大截图保存后稳定显示，单击切换尺寸，双击打开原图�
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#today');
   const today = page.getByRole('region', { name: '今日学习', exact: true });
-  await today.getByRole('button', { name: '编辑', exact: true }).click();
+  await today.getByRole('button', { name: '写日志', exact: true }).click();
   const editor = today.getByRole('textbox', { name: '学习内容（Markdown）', exact: true });
   await editor.fill('大尺寸截图');
   await editor.evaluate(async (element) => {
@@ -331,7 +407,7 @@ test('缺图阻止保存；代码块里的图片语法不当作实际图片', as
   await expect(page.locator('.import-errors li')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: '导入图文学习记录' })).toBeHidden();
-  await expect(page.getByRole('button', { name: '导入图文学习记录' })).toBeFocused();
+  await expect(page.getByRole('button', { name: '导入 Markdown' })).toBeFocused();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learning-assistant:study-logs') ?? '[]').some((log: { date: string }) => log.date === '2026-11-04'))).toBe(false);
 });
 
@@ -340,7 +416,7 @@ test('图片刷新后可读；历史补充及追加不覆盖旧正文和时长�
   await page.reload();
   await page.getByLabel('定位学习日期').fill(day);
   await expect.poll(() => page.locator('#study-history .markdown-preview img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-  await page.getByRole('button', { name: '编辑 / 补充记录', exact: true }).click();
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
   const editor = page.getByLabel('历史学习内容', { exact: true });
   await editor.fill(`${await editor.inputValue()}\n\n补充：32×32 素材的新例子。`);
   await page.getByRole('button', { name: '保存补充', exact: true }).click();
@@ -353,8 +429,9 @@ test('图片刷新后可读；历史补充及追加不覆盖旧正文和时长�
     store.addDuration(25, '目标：今日任务');
   });
   const history = page.locator('#study-history');
-  const trigger = history.getByRole('button', { name: '导入图文学习记录', exact: true });
+  const trigger = history.getByRole('button', { name: '导入 Markdown', exact: true });
   const dialog = page.getByRole('dialog', { name: '导入图文学习记录' });
+  await history.getByRole('button', { name: '当天日志操作' }).click();
   await trigger.click();
   await expect(dialog.getByLabel('导入学习日期')).toHaveValue(day);
   await dialog.getByLabel('Markdown 文件', { exact: true }).setInputFiles({
@@ -363,7 +440,7 @@ test('图片刷新后可读；历史补充及追加不覆盖旧正文和时长�
   await dialog.getByRole('button', { name: '检查并预览' }).click();
   await dialog.getByRole('button', { name: '确认追加到该日期' }).click();
   await expect(history.getByRole('status')).toHaveText(`已保存到 ${day} 的学习记录，共 0 张图片。`);
-  await expect(trigger).toBeFocused();
+  await expect(history.getByRole('button', { name: '当天日志操作' })).toBeFocused();
   const logs = await page.evaluate(() => JSON.parse(localStorage.getItem('learning-assistant:study-logs') ?? '[]'));
   const historical = logs.find((log: { date: string }) => log.date === day);
   expect(historical.duration).toBe(50);
@@ -375,20 +452,20 @@ test('图片刷新后可读；历史补充及追加不覆盖旧正文和时长�
   await expect(page.locator('#study-history')).toContainText('第二次学习内容');
 });
 
-test('今日和历史的导入按钮与正文左对齐，历史可在空白日期创建图文日志', async ({ page }) => {
+test('今日和历史空白日期可直接导入，已有正文从当天菜单导入', async ({ page }) => {
   await page.goto('/#today');
   const today = page.getByRole('region', { name: '今日学习', exact: true });
-  const buttonName = '导入图文学习记录';
+  const buttonName = '导入 Markdown';
   const todayTrigger = today.getByRole('button', { name: buttonName, exact: true });
   await expect(todayTrigger).toBeVisible();
-  expect((await todayTrigger.boundingBox())?.x).toBe((await today.locator('.history-content').boundingBox())?.x);
+  await expect(today.getByRole('button', { name: '写日志' })).toBeVisible();
 
   await page.goto(`/#history/${day}`);
   const history = page.locator('#study-history');
   const historyTrigger = history.getByRole('button', { name: buttonName, exact: true });
   await expect(history.getByText('该日期暂无学习记录。')).toBeVisible();
   await historyTrigger.click();
-  const dialog = page.getByRole('dialog', { name: buttonName });
+  const dialog = page.getByRole('dialog', { name: '导入图文学习记录' });
   await expect(dialog.getByLabel('导入学习日期')).toHaveValue(day);
   await dialog.getByRole('button', { name: '取消', exact: true }).click();
   await expect(historyTrigger).toBeFocused();
@@ -404,10 +481,10 @@ test('今日和历史的导入按钮与正文左对齐，历史可在空白日�
   await dialog.getByRole('button', { name: '保存到该日期' }).click();
   await expect(page).toHaveURL(new RegExp(`#history/${otherDate}$`));
   await expect(history.getByLabel('定位学习日期')).toHaveValue(otherDate);
-  await expect(historyTrigger).toBeFocused();
+  await expect(history.getByRole('button', { name: '当天日志操作' })).toBeFocused();
   const body = history.locator('.history-content');
   await expect(body.getByRole('img', { name: '示意截图' })).toBeVisible();
-  expect((await historyTrigger.boundingBox())?.x).toBe((await body.boundingBox())?.x);
+  await expect(historyTrigger).toBeHidden();
 });
 
 test('新版备份包含真实图片；取消无写入；确认恢复后图文一致', async ({ page }) => {
@@ -495,10 +572,12 @@ test('历史日志可从备份中的回收站恢复图文和关联，同日有�
     return { logId: log.id, entryId, versionId };
   }, day);
   const deleteLog = page.getByRole('dialog', { name: '删除学习日志' });
-  await page.getByRole('button', { name: '删除日志', exact: true }).click();
+  await page.getByRole('button', { name: '当天日志操作' }).click();
+  await page.getByRole('button', { name: '删除当天日志', exact: true }).click();
   await deleteLog.getByRole('button', { name: '取消' }).click();
   await expect(page.getByRole('img', { name: '示意截图' })).toBeVisible();
-  await page.getByRole('button', { name: '删除日志', exact: true }).click();
+  await page.getByRole('button', { name: '当天日志操作' }).click();
+  await page.getByRole('button', { name: '删除当天日志', exact: true }).click();
   await deleteLog.getByRole('button', { name: '移入回收站' }).click();
   await expect(page.getByText('日志已移入回收站。')).toBeVisible();
   await expect(page.getByRole('img', { name: '示意截图' })).toHaveCount(0);
@@ -569,7 +648,8 @@ test('今日日志可移出并恢复到原日期，刷新不会自动创建冲�
     useStudyLogStore.getState().saveLog({ ...log, content: '今天整理的内容' });
     return log.id;
   });
-  await today.getByRole('button', { name: '删除日志' }).click();
+  await today.getByRole('button', { name: '当天日志操作' }).click();
+  await today.getByRole('button', { name: '删除当天日志' }).click();
   await page.getByRole('dialog', { name: '删除学习日志' }).getByRole('button', { name: '移入回收站' }).click();
   await page.reload();
   await expect(today.getByRole('button', { name: '写日志' })).toBeVisible();
@@ -580,7 +660,7 @@ test('今日日志可移出并恢复到原日期，刷新不会自动创建冲�
     if (text) await editor.getByLabel('学习内容（Markdown）').fill(text);
     await editor.getByRole('button', { name: '取消编辑' }).click();
     await expect(today.getByRole('button', { name: '写日志' })).toBeVisible();
-    await expect(today.getByRole('button', { name: '删除日志' })).toHaveCount(0);
+    await expect(today.getByRole('button', { name: '删除当天日志' })).toHaveCount(0);
   }
   await today.getByRole('link', { name: '回收站' }).click();
   await expect(page.getByRole('region', { name: '回收站' }).getByRole('listitem')).toHaveCount(1);
@@ -595,7 +675,8 @@ test('今日日志可移出并恢复到原日期，刷新不会自动创建冲�
     const { useStudyLogStore } = await import('/src/store/studyLogStore.ts');
     return useStudyLogStore.getState().currentLog?.id;
   })).toBe(logId);
-  await today.getByRole('button', { name: '删除日志' }).click();
+  await today.getByRole('button', { name: '当天日志操作' }).click();
+  await today.getByRole('button', { name: '删除当天日志' }).click();
   await page.getByRole('dialog', { name: '删除学习日志' }).getByRole('button', { name: '移入回收站' }).click();
   await today.getByRole('button', { name: '写日志' }).click();
   await today.getByLabel('学习内容（Markdown）').fill('这篇新日志只在保存后写入。');

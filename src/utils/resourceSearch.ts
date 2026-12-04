@@ -38,7 +38,8 @@ export function includesWords(text: string, words: string[]): boolean {
 }
 
 export function logSearchFields(log: StudyLog): string[] {
-  return [log.content, ...log.tags, ...log.knowledgePoints, log.date];
+  const titles = log.sections?.map((section) => section.title) ?? [];
+  return [log.content, ...titles, ...log.tags, ...log.knowledgePoints, log.date];
 }
 
 export function entrySearchFields(entry: KnowledgeEntry): string[] {

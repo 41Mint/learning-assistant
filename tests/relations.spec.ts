@@ -56,6 +56,7 @@ async function annotate(page: Page, title: string, label: string, note: string) 
 
 test('独立关系图复用旧关联，四类连线的说明可从两端查看并随备份恢复', async ({ page, browser }, testInfo) => {
   const codeId = await seedRelations(page);
+  await page.getByRole('button', { name: '当天日志操作' }).click();
   await page.getByRole('link', { name: '查看关系', exact: true }).click();
   await expect(page).toHaveURL(/#relations\/log\/click-log$/);
   const graph = relationGraph(page);

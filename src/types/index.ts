@@ -10,12 +10,20 @@ export interface PomodoroState {
   completedPomodoros: number; // 今日完成的番茄钟数
 }
 
+export interface StudyLogSection {
+  id: string;
+  title: string;
+  content: string;
+  updatedAt: number;
+}
+
 // 学习日志
 export interface StudyLog {
   id: string;
   date: string; // ISO格式
   duration: number; // 学习时长（分钟）
   content: string; // Markdown内容
+  sections?: StudyLogSection[];
   tags: string[]; // 标签
   taskIds?: string[];
   knowledgePoints: string[]; // 知识点

@@ -31,7 +31,7 @@ async function seedReview(page: Page, content = text, includeOlder = false) {
 async function openReview(page: Page, content = text) {
   await seedReview(page, content);
   await page.goto('/#history/' + date);
-  await page.getByRole('button', { name: '编辑 / 补充记录', exact: true }).click();
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
   const editor = page.getByRole('form', { name: '历史记录编辑表单' });
   const launcher = page.getByRole('button', { name: '打开学习智能体' });
   await launcher.click();
@@ -942,7 +942,7 @@ test('近期请求在日志整理中也能打开实践，并按最近有正文�
       done: '能够复述碰撞范围的变化。', sources: [1, 2] }] } });
   });
   await page.goto('/#history/' + first);
-  await page.getByRole('button', { name: '编辑 / 补充记录', exact: true }).click();
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
   await page.getByRole('button', { name: '打开学习智能体' }).click();
   const assistant = page.getByRole('dialog', { name: '学习智能体' });
   const question = assistant.getByRole('textbox', { name: '输入问题' });
