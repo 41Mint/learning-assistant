@@ -12,8 +12,8 @@
 
 ## 验收条件
 
-1. 侧栏底部在主题按钮上方提供「切换到终端风格」/「切换到经典风格」。文字和图标显示将要切换到的风格，与主题按钮的约定一致。
-2. 风格与明暗主题分别保存。终端风格 × 日间、终端风格 × 夜间各有一套配色，刷新后保留。个人工作区和测试工作区共用此设置。
+1. 侧栏底部提供统一的「主题」入口，点击在侧栏旁打开可滚动的二级主题面板，可选择「跟随系统」「经典日间」「经典夜间」「终端日间」「终端夜间」；桌面宽屏下推开正文不遮挡，并支持开着面板切换各功能页对比外观。
+2. 选择统一保存在 `learning-assistant:appearance`，刷新后保留；旧版 `theme` / `skin` 键可自动兼容读取。个人工作区和测试工作区共用此设置。
 3. 首次绘制前读取风格，刷新时不闪回经典风格。
 4. 经典风格下根节点不带 `data-skin`，原有样式和测试不受影响。
 5. 正文、次要文字、强调色文字和按钮文字对背景的对比度不低于 4.5:1。
@@ -24,7 +24,7 @@
 
 | 部分 | 位置 |
 | --- | --- |
-| 风格状态与持久化 | [`useInterfaceSkin`](../src/components/common/useInterfaceSkin.ts)，键 `learning-assistant:skin`，值 `classic` / `terminal` |
+| 主题状态与持久化 | [`useAppTheme`](../src/components/common/useAppTheme.ts)，键 `learning-assistant:appearance`（兼容旧 `theme` / `skin` 键） |
 | 首次绘制 | [`index.html`](../index.html) 与主题一起读取 |
 | 切换入口 | [侧栏导航](../src/components/common/WorkspaceNavigation.tsx) |
 | 样式 | [`terminal-skin.css`](../src/styles/terminal-skin.css)，在 `index.css` 之后引入 |

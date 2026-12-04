@@ -7,16 +7,30 @@
     <title>游戏开发学习助手</title>
     <script>
       (() => {
-        let preference;
-        let skin;
+        const themes = {
+          'classic-light': ['light'],
+          'classic-dark': ['dark'],
+          'terminal-light': ['light', 'terminal'],
+          'terminal-dark': ['dark', 'terminal'],
+        };
+        let appearance;
+        let legacyTheme;
+        let legacySkin;
         try {
-          preference = localStorage.getItem('learning-assistant:theme');
-          skin = localStorage.getItem('learning-assistant:skin');
+          appearance = localStorage.getItem('learning-assistant:appearance');
+          legacyTheme = localStorage.getItem('learning-assistant:theme');
+          legacySkin = localStorage.getItem('learning-assistant:skin');
+        } catch { /* Use the system theme when storage is unavailable. */ }
+        const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        let id = appearance === 'system' ? `classic-${system}` : Object.prototype.hasOwnProperty.call(themes, appearance) ? appearance : '';
+        if (!id) {
+          const scheme = legacyTheme === 'light' || legacyTheme === 'dark' ? legacyTheme : system;
+          id = legacySkin === 'terminal' ? `terminal-${scheme}` : `classic-${scheme}`;
         }
-        catch { /* Use the system theme when storage is unavailable. */ }
-        if (skin === 'terminal') document.documentElement.dataset.skin = skin;
-        const systemTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = preference === 'light' || preference === 'dark' ? preference : systemTheme;
+        const [colorScheme, skin] = themes[id] || [system];
+        document.documentElement.dataset.theme = colorScheme;
+        if (skin) document.documentElement.dataset.skin = skin;
+        else delete document.documentElement.dataset.skin;
       })();
     </script>
   </head>

@@ -175,21 +175,20 @@ test('贴左图标侧栏悬停覆盖展开，子页支持刷新和历史记录',
   await expect(topics).toHaveAttribute('aria-current', 'page');
 });
 
-test('侧栏主题按钮跟随系统默认，可用键盘切换并在刷新后保留', async ({ page }) => {
+test('侧栏统一主题面板默认跟随系统，宽屏不遮挡正文且可边切页边对比', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.goto('/#today');
   const root = page.locator('html');
   const navigation = page.getByRole('navigation', { name: '主要功能' });
-  const daylight = navigation.getByRole('button', { name: '切换到日间主题' });
-  const night = navigation.getByRole('button', { name: '切换到夜间主题' });
+  const themeButton = navigation.getByRole('button', { name: '切换主题', exact: true });
+  const themePanel = page.getByRole('complementary', { name: '界面主题' });
   await expect(root).toHaveCSS('color-scheme', 'dark');
-  await expect(daylight).toBeInViewport();
-  const sun = await daylight.locator('svg path').getAttribute('d');
+  await expect(themeButton).toBeInViewport();
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(night).toBeInViewport();
-  expect(await night.locator('svg path').getAttribute('d')).not.toBe(sun);
+  await expect(root).toHaveCSS('color-scheme', 'light');
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect(daylight).toBeVisible();
+  await expect(root).toHaveCSS('color-scheme', 'dark');
 
   await page.getByRole('button', { name: '写日志', exact: true }).click();
   const editor = page.getByLabel('学习内容（Markdown）');
@@ -197,48 +196,89 @@ test('侧栏主题按钮跟随系统默认，可用键盘切换并在刷新后�
   await page.getByRole('button', { name: '预览', exact: true }).click();
   const code = page.getByRole('region', { name: '学习内容预览' }).locator('code');
   await expect(code).toHaveCSS('background-color', 'rgb(41, 52, 68)');
+
   await navigation.getByRole('button', { name: '检索资料' }).focus();
   await page.keyboard.press('Tab');
-  await expect(navigation.getByRole('button', { name: '切换到终端风格' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(daylight).toBeFocused();
+  await expect(themeButton).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(night).toBeFocused();
+  await expect(themePanel).toBeVisible();
+  await expect(themePanel.getByRole('radio', { name: /跟随系统/ })).toBeFocused();
+  await expect(themePanel.getByRole('radio', { name: /跟随系统/ })).toHaveAttribute('aria-checked', 'true');
+
+  // 宽屏下推开正文，不遮挡主内容区
+  const panelBox = (await themePanel.boundingBox())!;
+  const contentBox = (await page.locator('.app-content').boundingBox())!;
+  expect(contentBox.x).toBeGreaterThanOrEqual(panelBox.x + panelBox.width - 1);
+
+  await page.keyboard.press('ArrowDown');
+  await expect(themePanel.getByRole('radio', { name: '经典日间' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  // 切换后保持面板打开，方便继续对比
+  await expect(themePanel).toBeVisible();
   await expect(root).toHaveCSS('background-color', 'rgb(243, 246, 250)');
   await expect(root).toHaveCSS('color-scheme', 'light');
   await expect(code).toHaveCSS('background-color', 'rgb(241, 243, 245)');
+
+  // 切到其他功能页时主题面板依然保持打开
+  await navigation.getByRole('link', { name: '成长记录', exact: true }).click();
+  await expect(page).toHaveURL(/#path$/);
+  await expect(themePanel).toBeVisible();
+  await themePanel.getByRole('radio', { name: '终端日间' }).click();
+  await expect(root).toHaveAttribute('data-skin', 'terminal');
+
+  await themePanel.getByRole('radio', { name: '经典日间' }).click();
+  await themePanel.getByRole('button', { name: '关闭主题面板' }).click();
+  await expect(themePanel).toBeHidden();
+  await expect(themeButton).toBeFocused();
+
+  await navigation.getByRole('link', { name: '今日学习', exact: true }).click();
   await page.getByRole('button', { name: '源码', exact: true }).click();
   await expect(editor).toHaveValue('今天练习 `Tilemap`。');
   await expect(editor).toHaveCSS('color-scheme', 'light');
 
   await page.reload();
-  await expect(night).toBeInViewport();
+  await expect(themeButton).toBeInViewport();
   await expect(root).toHaveCSS('color-scheme', 'light');
-  await night.click();
+
+  await themeButton.click();
+  await themePanel.getByRole('radio', { name: /跟随系统/ }).click();
   await expect(root).toHaveCSS('color-scheme', 'dark');
 });
 
-test('外观风格可在经典与终端之间切换，并与明暗主题分别保存', async ({ page }) => {
+test('统一主题面板可切换经典与终端主题，并兼容旧版主题和风格存储键', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded-legacy')) {
+      sessionStorage.setItem('seeded-legacy', '1');
+      localStorage.setItem('learning-assistant:theme', 'dark');
+      localStorage.setItem('learning-assistant:skin', 'terminal');
+    }
+  });
   await page.goto('/#today');
   const root = page.locator('html');
   const navigation = page.getByRole('navigation', { name: '主要功能' });
-  const terminal = navigation.getByRole('button', { name: '切换到终端风格' });
-  const classic = navigation.getByRole('button', { name: '切换到经典风格' });
-  await expect(root).not.toHaveAttribute('data-skin');
-  await terminal.click();
+  const themeButton = navigation.getByRole('button', { name: '切换主题', exact: true });
+  const themePanel = page.getByRole('complementary', { name: '界面主题' });
+
   await expect(root).toHaveAttribute('data-skin', 'terminal');
-  await expect(root).toHaveCSS('background-color', 'rgb(227, 228, 224)');
-  await expect(classic).toBeFocused();
-  await navigation.getByRole('button', { name: '切换到夜间主题' }).click();
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await expect(root).toHaveCSS('background-color', 'rgb(14, 15, 17)');
 
+  await themeButton.click();
+  await expect(themePanel.getByRole('radio', { name: '终端夜间' })).toHaveAttribute('aria-checked', 'true');
+  await themePanel.getByRole('radio', { name: '终端日间' }).click();
+  await expect(root).toHaveAttribute('data-skin', 'terminal');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveCSS('background-color', 'rgb(227, 228, 224)');
+
   await page.reload();
   await expect(root).toHaveAttribute('data-skin', 'terminal');
-  await expect(root).toHaveAttribute('data-theme', 'dark');
-  await classic.click();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+
+  await themeButton.click();
+  await themePanel.getByRole('radio', { name: '经典夜间' }).click();
   await expect(root).not.toHaveAttribute('data-skin');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
   await expect(root).toHaveCSS('background-color', 'rgb(17, 24, 39)');
 });
 
@@ -248,19 +288,25 @@ test('低高度窄屏的主题按钮在抽屉底部，切换后可继续操作�
   await page.goto('/#today');
   const navigation = page.getByRole('navigation', { name: '主要功能' });
   const menu = navigation.getByRole('button', { name: '页面菜单', exact: true });
-  const night = navigation.getByRole('button', { name: '切换到夜间主题' });
-  await expect(night).toBeHidden();
+  const themeButton = navigation.getByRole('button', { name: '切换主题', exact: true });
+  const themePanel = page.getByRole('complementary', { name: '界面主题' });
+  await expect(themeButton).toBeHidden();
   await menu.click();
-  await expect(night).toBeInViewport({ ratio: 1 });
-  const bounds = (await night.boundingBox())!;
+  await expect(themeButton).toBeInViewport({ ratio: 1 });
+  const bounds = (await themeButton.boundingBox())!;
   expect(bounds.y + bounds.height).toBeGreaterThan(350);
-  await night.click();
+
+  await themeButton.click();
+  await expect(themePanel).toBeVisible();
+  await themePanel.getByRole('radio', { name: '经典夜间' }).click();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.keyboard.press('Escape');
+  await expect(themePanel).toBeHidden();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  const daylight = navigation.getByRole('button', { name: '切换到日间主题' });
-  await expect(daylight).toBeInViewport({ ratio: 1 });
+  await expect(themeButton).toBeFocused();
+  await expect(themeButton).toBeInViewport({ ratio: 1 });
   await navigation.getByRole('link', { name: '数据管理', exact: true }).click();
   await expect(page).toHaveURL(/#data$/);
-  await expect(daylight).toBeHidden();
+  await expect(themeButton).toBeHidden();
   await expect(navigation.getByRole('button', { name: '检索资料' })).toBeInViewport();
 });
