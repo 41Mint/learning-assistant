@@ -10,7 +10,7 @@ test('日志从工具栏或右键原位引用词条，保留选区且不创建�
     store.loadKnowledge();
     return store.saveEntry({ title: 'PPU', aliases: ['Pixels Per Unit'], category: '2D 素材', content: '像素与**世界单位**的换算。' });
   });
-  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  await page.getByRole('button', { name: '写日志', exact: true }).click();
   const body = page.getByLabel('学习内容（Markdown）', { exact: true });
   const text = '回顾 Pixels Per Unit 的设置。';
   await body.fill(text);
@@ -310,9 +310,9 @@ test('原位辅助按钮聚焦时填色，详情操作按钮与关系链接等�
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark' });
   const demo = '/?workspace=knowledge-demo#';
-  await page.goto(demo + 'today');
+  await page.goto('/#today');
   const today = page.getByRole('region', { name: '今日学习', exact: true });
-  const importLog = today.getByRole('button', { name: '导入图文学习记录', exact: true });
+  const importLog = today.getByRole('button', { name: '导入 Markdown', exact: true });
   const task = today.getByRole('region', { name: '关联任务' }).getByRole('button', { name: '选择任务', exact: true });
   for (const button of [importLog, task]) {
     await button.hover();
@@ -451,7 +451,7 @@ test('Markdown 源码和预览共用编辑区，切换保留各自的滚动位�
 test('Markdown 编辑区支持拖动和键盘调整高度，源码和预览共用新高度', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto('/#today');
-  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  await page.getByRole('button', { name: '写日志', exact: true }).click();
   const form = page.getByRole('form', { name: '今日记录编辑表单' });
   const source = form.getByRole('textbox', { name: '学习内容（Markdown）' });
   const preview = form.getByRole('region', { name: '学习内容预览' });
@@ -478,7 +478,7 @@ test('Markdown 编辑区支持拖动和键盘调整高度，源码和预览共�
 
 test('Markdown 格式工具操作选区，可撤销并在预览中核对', async ({ page }) => {
   await page.goto('/#today');
-  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  await page.getByRole('button', { name: '写日志', exact: true }).click();
   const form = page.getByRole('form', { name: '今日记录编辑表单' });
   const body = form.getByRole('textbox', { name: '学习内容（Markdown）' });
   const tools = form.getByRole('group', { name: 'Markdown 格式' });
@@ -522,7 +522,7 @@ test('Markdown 标题在空白处横向展开，鼠标与键盘都能选择级�
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/#today');
-  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  await page.getByRole('button', { name: '写日志', exact: true }).click();
   const form = page.getByRole('form', { name: '今日记录编辑表单' });
   const source = form.getByRole('textbox', { name: '学习内容（Markdown）' });
   const tools = form.getByRole('group', { name: 'Markdown 格式' });
@@ -532,8 +532,13 @@ test('Markdown 标题在空白处横向展开，鼠标与键盘都能选择级�
   const h6 = levels.getByRole('button', { name: '六级标题', exact: true });
   await source.fill('### 检查配置\n运行场景');
   await source.evaluate((element: HTMLTextAreaElement) => element.select());
-  const sourceBounds = await source.boundingBox();
-  const modeBounds = (await modes.boundingBox())!;
+  // Focusing the editor can scroll a short page. Compare layout in document coordinates.
+  const layout = (field: typeof source) => field.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x: x + window.scrollX, y: y + window.scrollY, width, height };
+  });
+  const sourceBounds = await layout(source);
+  const modeBounds = await layout(modes);
   await expect(h2).toHaveAttribute('aria-expanded', 'false');
   await h2.hover();
   await expect(h2).toHaveAttribute('aria-expanded', 'true');
@@ -544,8 +549,8 @@ test('Markdown 标题在空白处横向展开，鼠标与键盘都能选择级�
   const triggerBounds = (await h2.boundingBox())!;
   expect(levelBounds.x).toBeCloseTo(triggerBounds.x + triggerBounds.width, 0);
   expect(levelBounds.x + levelBounds.width).toBeLessThan(modeBounds.x);
-  expect(await modes.boundingBox()).toEqual(modeBounds);
-  expect(await source.boundingBox()).toEqual(sourceBounds);
+  expect(await layout(modes)).toEqual(modeBounds);
+  expect(await layout(source)).toEqual(sourceBounds);
   await source.hover({ position: { x: 15, y: 15 } });
   await expect(h2).toHaveAttribute('aria-expanded', 'false');
 
@@ -581,7 +586,7 @@ test.describe('触屏 Markdown 标题', () => {
   test('窄编辑区原位选择全部级别，宽屏触摸可以展开', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.goto('/#today');
-    await page.getByRole('button', { name: '编辑', exact: true }).tap();
+    await page.getByRole('button', { name: '写日志', exact: true }).tap();
     const form = page.getByRole('form', { name: '今日记录编辑表单' });
     const source = form.getByRole('textbox', { name: '学习内容（Markdown）' });
     const tools = form.getByRole('group', { name: 'Markdown 格式' });
@@ -670,7 +675,7 @@ test('历史长文默认预览，可展开/收起；短文完整显示，编辑�
   await expect(page.getByRole('button', { name: '收起正文', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '收起并返回正文开头', exact: true }).click();
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
-  await page.getByRole('button', { name: '编辑 / 补充记录', exact: true }).click();
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
   await expect(page.getByLabel('定位学习日期')).toBeHidden();
   await expect(page.getByRole('complementary', { name: '学习统计与打卡' })).toBeHidden();
   await expect(page.getByRole('heading', { name: '编辑历史记录', exact: true })).toBeFocused();

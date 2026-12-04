@@ -15,7 +15,10 @@ import AssistantDock from './components/Assistant/AssistantDock';
 import type { AssistantStart } from './components/Assistant/AssistantGuide';
 import type { GrowthDraft } from './components/Growth/GrowthPracticeForm';
 import type { GrowthExerciseDraft } from './components/Growth/GrowthExerciseForm';
-import type { SavedExercise, StudyLog as Log } from './types';
+import type { SavedExercise } from './types';
+import type { LogSectionDraft } from './components/StudyLog/LogContentEditor';
+import { startSectionDraft } from './components/StudyLog/useLogSectionEditor';
+import { getLogSections, latestLogSection } from './utils/studyLogs';
 import { usePomodoroStore } from './store/pomodoroStore';
 import { useStudyLogStore } from './store/studyLogStore';
 import { useStreakStore } from './store/streakStore';
@@ -73,8 +76,8 @@ function SessionStatus({ editingToday, inToday }: { editingToday: boolean; inTod
 function App() {
   const [activePage, setActivePage] = useState<PageId>(() => pageFromHash() ?? 'today');
   const [networkVisited, setNetworkVisited] = useState(activePage === 'network');
-  const [todayDraft, setTodayDraft] = useState<Log | null>(null);
-  const [historyDraft, setHistoryDraft] = useState<Log | null>(null);
+  const [todayDraft, setTodayDraft] = useState<LogSectionDraft | null>(null);
+  const [historyDraft, setHistoryDraft] = useState<LogSectionDraft | null>(null);
   const [growthDraft, setGrowthDraft] = useState<GrowthDraft | null>(null);
   const [exerciseDraft, setExerciseDraft] = useState<GrowthExerciseDraft>();
   const [addingCode, setAddingCode] = useState(false);
@@ -117,15 +120,18 @@ function App() {
     }
   }, [completedPomodoros, currentGoal, addDuration, updateStreak]);
 
-  const activeLog = activePage === 'today' ? todayDraft ?? todayLog
-    : activePage === 'history' ? historyDraft ?? historyLog : undefined;
+  const activeLog = activePage === 'today' ? todayDraft?.log ?? todayLog
+    : activePage === 'history' ? historyDraft?.log ?? historyLog : undefined;
   const assistantLog = activeLog ? {
     kind: activePage === 'today' ? 'today' as const : 'history' as const,
     log: activeLog,
     editing: activePage === 'today' ? Boolean(todayDraft) : Boolean(historyDraft),
   } : undefined;
   const startFromAssistant = (page: AssistantStart) => {
-    if (page === 'today' && todayLog) setTodayDraft((draft) => draft ?? todayLog);
+    if (page === 'today' && todayLog) {
+      const latest = latestLogSection(getLogSections(todayLog));
+      setTodayDraft((draft) => draft ?? startSectionDraft(todayLog, latest));
+    }
     if (page === 'path' && !exerciseDraft) setGrowthDraft((draft) => draft ?? { outcome: { id: generateId(), title: '', domains: [] }, preset: false });
     window.location.hash = page;
     enterPage(page);

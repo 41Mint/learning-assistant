@@ -12,12 +12,13 @@ interface FocusEditorProps {
   error?: string;
   onSave: () => void;
   onCancel: () => void;
+  extraAction?: ReactNode;
   children: ReactNode;
 }
 
 export default function FocusEditor({
   title, description, formLabel, saveLabel, cancelLabel = '取消编辑', saveDisabled, busy,
-  error, onSave, onCancel, children,
+  error, onSave, onCancel, extraAction, children,
 }: FocusEditorProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -39,6 +40,7 @@ export default function FocusEditor({
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="note-button" disabled={saveDisabled || busy}>{busy ? '保存中…' : saveLabel}</button>
         <button type="button" className="note-button secondary" disabled={busy} onClick={onCancel}>{cancelLabel}</button>
+        {extraAction}
       </footer>
     </form>
   );

@@ -62,7 +62,7 @@ test('统一检索分组、筛选并打开日志、词条和脚本版本', async
 
   await trigger.click();
   await dialog.getByRole('button', { name: '学习日志', exact: true }).click();
-  await expect(query).toHaveAttribute('placeholder', '搜索日志日期、标签或正文');
+  await expect(query).toHaveAttribute('placeholder', '搜索日期、标签、小节标题或正文');
   await query.fill('2d关卡');
   await expect(dialog.getByText('匹配标签 · 2D关卡', { exact: true })).toBeVisible();
   await dialog.getByRole('link', { name: /Day1 素材处理/ }).click();
@@ -106,6 +106,45 @@ test('搜索打开长日志的正文命中并滚到高亮，返回和刷新可�
   await expect(hit).toBeInViewport({ ratio: 1 });
   await page.reload();
   await expect(hit).toBeInViewport({ ratio: 1 });
+});
+
+test('小节标题和正文可独立检索，日级标签只返回一次，深链接恢复对应小节', async ({ page }) => {
+  await page.addInitScript(({ date }) => {
+    const sections = [
+      { id: 'scene', title: '场景与节点', content: '树中的根节点。', updatedAt: 5 },
+      { id: 'layers', title: '碰撞层与遮罩', content: '检查 **碰撞矩阵** 的第二行。', updatedAt: 2 },
+    ];
+    localStorage.setItem('learning-assistant:study-logs', JSON.stringify([{
+      id: 'chapter-log', date, sections, content: sections.map((s) => '## ' + s.title + '\n\n' + s.content).join('\n\n'),
+      tags: ['Godot3D', '遮罩'], knowledgePoints: [], duration: 25, createdAt: 1, updatedAt: 5,
+    }]));
+  }, { date });
+  await page.goto('/#data');
+  await page.getByRole('button', { name: '检索资料', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '检索资料' });
+  const query = dialog.getByRole('searchbox');
+  const logs = dialog.getByRole('region', { name: '学习日志' });
+  await query.fill(date);
+  await expect(logs.getByRole('link')).toHaveAttribute('href', '#history/' + date + '?find=' + date);
+  await query.fill('根节点 碰撞矩阵');
+  await expect(logs.getByRole('link')).toHaveAttribute('href', new RegExp('#history/' + date + '\\?find='));
+  await query.fill('Godot3D');
+  await expect(logs.getByRole('link')).toHaveCount(1);
+  await expect(logs.getByRole('link')).toHaveAttribute('href', '#history/' + date + '?find=Godot3D');
+  await query.fill('遮罩');
+  const section = logs.getByRole('link', { name: date + ' · 碰撞层与遮罩' });
+  await expect(section).toBeVisible();
+  await query.fill('Godot3D 碰撞矩阵');
+  await section.click();
+  const target = page.locator('#history [data-log-section="layers"]');
+  const hit = target.locator('[data-search-body] .search-match');
+  await expect(hit).toHaveText('碰撞矩阵');
+  await expect(hit).toBeInViewport();
+  await page.reload();
+  await expect(hit).toBeInViewport();
+  await page.goto('/#history/' + date + '?section=layers');
+  await expect(target.getByText('碰撞矩阵', { exact: true })).toBeInViewport();
+  await expect(target.locator('.search-match')).toHaveCount(0);
 });
 
 test('可查本地脚本正文并跳到 CRLF 快照命中行，保留代码语法色', async ({ page }, testInfo) => {

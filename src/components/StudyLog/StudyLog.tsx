@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import CollapsibleNote from '../common/CollapsibleNote';
+import { useEffect, useMemo, useState } from 'react';
+import LogSections from './LogSections';
 import useMarkdownImport from './useMarkdownImport';
 import KnowledgeLinks from '../Knowledge/KnowledgeLinks';
 import CodeLinksPanel from '../ProjectCode/CodeLinksPanel';
-import RelationLink from '../Relations/RelationLink';
 import { useStudyLogStore } from '../../store/studyLogStore';
-import LogContentEditor from './LogContentEditor';
 import LogMetadataField from './LogMetadataField';
 import LogTaskLinks from './LogTaskLinks';
 import type { LogEditingProps } from './LogContentEditor';
-import TrashLogButton from './TrashLogButton';
+import useLogSectionEditor from './useLogSectionEditor';
 import { getTodayDate, STORAGE_KEYS } from '../../utils/storage';
 import { createTodayLogDraft } from '../../utils/studyLogs';
 
@@ -28,8 +26,9 @@ export default function StudyLog({ draft, setDraft }: LogEditingProps) {
 
   const [message, setMessage] = useState('');
   const [importResult, setImportResult] = useState<{ date: string; imageCount: number }>();
-  const [newDraftId, setNewDraftId] = useState<string>();
-  const editButton = useRef<HTMLButtonElement>(null);
+  const { edit, editor } = useLogSectionEditor({ draft, setDraft }, 'today', (_, result) => {
+    setMessage(result === 'saved' ? '学习记录已保存。' : '小节已删除。');
+  });
 
   useEffect(() => {
     loadLogs();
@@ -53,6 +52,12 @@ export default function StudyLog({ draft, setDraft }: LogEditingProps) {
     已保存到 {importResult.date} 的学习记录，共 {importResult.imageCount} 张图片。<a href={`#history/${importResult.date}`}>查看日志</a>
   </p>;
 
+  const date = currentLog?.date ?? getTodayDate();
+  const emptyDay = useMemo(() => createTodayLogDraft(date), [date]);
+  const log = currentLog ?? emptyDay;
+  const sections = <LogSections key={log.date} log={log} persisted={Boolean(currentLog)} importButton={importButton}
+    onEdit={(section) => { setMessage(''); setImportResult(undefined); edit(log, section); }}
+    onMoved={() => { setMessage(''); setImportResult(undefined); }} />;
   const reading = currentLog ? (
     <div className="module-card study-log-card bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6" hidden={Boolean(draft)}>
       <div className="study-log-heading flex justify-between items-center mb-4">
@@ -65,18 +70,7 @@ export default function StudyLog({ draft, setDraft }: LogEditingProps) {
       </div>
 
       <div className="log-reading">
-        <CollapsibleNote key={currentLog.id} content={currentLog.content} actions={
-          <>
-            {importButton}
-            <button ref={editButton} type="button" className="note-button" onClick={() => {
-              setMessage('');
-              setImportResult(undefined);
-              setDraft(currentLog);
-            }}>编辑</button>
-            <RelationLink kind="log" id={currentLog.id} />
-            <TrashLogButton log={currentLog} onMoved={() => { setMessage(''); setImportResult(undefined); }} />
-          </>
-        } />
+        {sections}
         {message && <p role="status">{message}</p>}
         {importNotice}
         <LogTaskLinks key={currentLog.id + '-tasks'} log={currentLog} />
@@ -96,16 +90,7 @@ export default function StudyLog({ draft, setDraft }: LogEditingProps) {
       <h2>📝 今日学习记录</h2>
       {error ? <p role="alert">{error}</p> : <>
         <p>今天还没有学习日志。已删除的日志可在<a href="#data">回收站</a>恢复。</p>
-        <div className="history-note-actions">
-          {importButton}
-          <button ref={editButton} type="button" className="note-button" onClick={() => {
-            const log = createTodayLogDraft();
-            setMessage('');
-            setImportResult(undefined);
-            setNewDraftId(log.id);
-            setDraft(log);
-          }}>写日志</button>
-        </div>
+        {sections}
         {message && <p role="alert">{message}</p>}
         {importNotice}
       </>}
@@ -114,12 +99,7 @@ export default function StudyLog({ draft, setDraft }: LogEditingProps) {
 
   return (
     <div>
-      {draft && <LogContentEditor key={draft.id} log={draft} kind="today" creating={draft.id === newDraftId} onClose={(saved) => {
-        setDraft(null);
-        setNewDraftId(undefined);
-        if (saved) setMessage('学习记录已保存。');
-        window.requestAnimationFrame(() => editButton.current?.focus());
-      }} />}
+      {editor}
       {reading}
       {importDialog}
     </div>

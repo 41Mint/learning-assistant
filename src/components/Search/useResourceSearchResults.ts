@@ -4,6 +4,7 @@ import { useKnowledgeStore } from '../../store/knowledgeStore';
 import { useProjectCodeStore } from '../../store/projectCodeStore';
 import { useStudyLogStore } from '../../store/studyLogStore';
 import { growthBoardHref } from '../../store/workspaceStore';
+import type { StudyLog } from '../../types';
 import { growthExercises, logLabel } from '../../utils/growth';
 import { PRACTICE_IDEAS_LABEL, PRACTICE_RECORDS_LABEL } from '../../utils/growthLabels';
 import { entryNames, normalizedName } from '../../utils/knowledge';
@@ -23,6 +24,33 @@ export const RESOURCE_GROUPS = [
 function searchable(record: SearchRecord) {
   const fields = record.source ? [...record.fields, record.source] : record.fields;
   return { ...record, searchableText: normalizedName(fields.join('\n')) };
+}
+
+function indexLog(log: StudyLog) {
+  const href = '#history/' + encodeURIComponent(log.date);
+  const metadata = [log.date, ...log.tags, ...log.knowledgePoints];
+  const day = searchable({
+    href, title: logLabel(log), tags: log.tags, fields: logSearchFields(log),
+    evidence: isEmptyLogContent(log.content, log.date) ? undefined : { kind: 'log', text: log.content },
+  });
+  const sections = (log.sections ?? []).map((section) => searchable({
+    href: href + '?' + new URLSearchParams({ section: section.id }),
+    title: section.title.startsWith(log.date + ' · ') ? section.title : `${log.date} · ${section.title}`,
+    fields: [section.content, section.title], tags: log.tags,
+    evidence: { kind: 'log', text: section.content },
+  }));
+  return { day, sections, date: log.date, metadata: normalizedName(metadata.join('\n')) };
+}
+
+function matchingLogRecords(log: ReturnType<typeof indexLog>, words: string[]) {
+  if (!includesWords(log.day.searchableText, words)) return [];
+  if (!log.sections.length || includesWords(log.date, words)) return [log.day];
+  const sectionWords = words.filter((word) => !log.metadata.includes(word));
+  // A tag can also be part of a section title. Prefer a direct match when available.
+  const required = sectionWords.length ? sectionWords : words.filter((word) => !log.date.includes(word));
+  const hits = log.sections.filter((section) => includesWords(section.searchableText, required));
+  // Day metadata and keywords spread across separate sections still match the whole log.
+  return hits.length ? hits : [log.day];
 }
 
 export function useResourceSearchResults({ query, scope, includeSource, active, individualPractices = false }: {
@@ -63,10 +91,7 @@ export function useResourceSearchResults({ query, scope, includeSource, active, 
         });
       });
     return {
-      history: [...logs].sort((a, b) => b.date.localeCompare(a.date)).map((log) => searchable({
-        href: '#history/' + encodeURIComponent(log.date), title: logLabel(log), tags: log.tags, fields: logSearchFields(log),
-        evidence: isEmptyLogContent(log.content, log.date) ? undefined : { kind: 'log', text: log.content },
-      })),
+      history: [...logs].sort((a, b) => b.date.localeCompare(a.date)).map(indexLog),
       knowledge: [...entries].sort((a, b) => a.title.localeCompare(b.title, 'zh-CN')).map((entry) => searchable({
         href: '#knowledge/' + encodeURIComponent(entry.id), title: entry.title, detail: entry.category, fields: entrySearchFields(entry), names: entryNames(entry),
         evidence: { kind: 'entry', text: entry.content },
@@ -99,7 +124,9 @@ export function useResourceSearchResults({ query, scope, includeSource, active, 
   const groups = useMemo(() => {
     const exactQuery = normalizedName(query);
     return RESOURCE_GROUPS.filter(({ page }) => scope === 'all' || scope === page).map(({ page, label }) => {
-      const items = records[page].filter(({ searchableText }) => includesWords(searchableText, words));
+      const items = page === 'history'
+        ? records.history.flatMap((log) => matchingLogRecords(log, words))
+        : records[page].filter(({ searchableText }) => includesWords(searchableText, words));
       if (individualPractices && page === 'knowledge') {
         items.sort((a, b) => Number(b.names?.includes(exactQuery) ?? false) - Number(a.names?.includes(exactQuery) ?? false));
       }
