@@ -328,16 +328,38 @@ test('原位辅助按钮聚焦时填色，详情操作按钮与关系链接等�
     await expect(button).toHaveCSS('outline-style', 'none');
   }
 
-  for (const [route, count] of [['today', 2], ['history/2026-10-01', 2], ['knowledge/demo-entry-0-0', 3], ['code/demo-code-1-1', 2]] as const) {
+  for (const [route, count] of [['today', 2], ['history/2026-10-01', 2], ['knowledge/demo-entry-0-0', 4], ['code/demo-code-1-1', 3]] as const) {
     await page.goto(demo + route);
-    const actions = page.locator(':is(.history-note-actions, .detail-actions):visible > :is(.note-button, .relation-entry-link)');
+    const actions = page.locator(':is(.history-note-actions, .detail-actions):visible > :is(.note-button, .relation-entry-link, .workspace-button)');
     await expect(actions).toHaveCount(count);
     const sizes = await actions.evaluateAll((elements) => elements.map((element) => {
       const { height, top } = element.getBoundingClientRect();
       return { height, top };
     }));
     expect(sizes.every(({ height, top }) => height === sizes[0].height && top === sizes[0].top)).toBe(true);
+    const relationLinks = page.locator('.detail-actions:visible > .relation-entry-link');
+    for (let i = 0; i < await relationLinks.count(); i++) {
+      await expect(relationLinks.nth(i)).toHaveCSS('text-decoration-line', 'none');
+    }
   }
+
+  await page.goto(demo + 'data');
+  const trashActions = page.locator('.log-trash-actions').first().locator('> :is(.note-button, .workspace-button)');
+  await expect(trashActions).toHaveCount(2);
+  const trashSizes = await trashActions.evaluateAll((elements) => elements.map((el) => {
+    const { height, top } = el.getBoundingClientRect();
+    return { height, top };
+  }));
+  expect(trashSizes.every(({ height, top }) => height === trashSizes[0].height && top === trashSizes[0].top)).toBe(true);
+
+  await page.goto(demo + 'path');
+  const toolbarControls = page.locator('.growth-board-toolbar :is(select, .growth-board-group-button)');
+  await expect(toolbarControls).toHaveCount(3);
+  const toolbarSizes = await toolbarControls.evaluateAll((elements) => elements.map((el) => {
+    const { height, top } = el.getBoundingClientRect();
+    return { height, top };
+  }));
+  expect(toolbarSizes.every(({ height, top }) => Math.abs(height - toolbarSizes[0].height) <= 0.5 && Math.abs(top - toolbarSizes[0].top) <= 0.5)).toBe(true);
 });
 
 test('Markdown 源码和预览共用编辑区，切换保留各自的滚动位置', async ({ page }, testInfo) => {

@@ -84,7 +84,7 @@ export default function RecycleBin() {
         <div className="log-trash-actions">
           <button type="button" className="note-button secondary" disabled={Boolean(categoryError)}
             onClick={() => begin(row, 'restore')}>{restoreLabels[row.kind]}</button>
-          <button type="button" className="knowledge-text-button danger" disabled={Boolean(logError || entryError || codeError)}
+          <button type="button" className="workspace-button" data-danger disabled={Boolean(logError || entryError || codeError)}
             onClick={() => begin(row, 'delete')}>彻底删除</button>
         </div>
       </li>)}

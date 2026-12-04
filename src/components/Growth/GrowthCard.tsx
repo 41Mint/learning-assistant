@@ -12,6 +12,7 @@ import { startCardDragMotion } from './cardDragMotion';
 
 export interface GrowthCardAction {
   label: string;
+  danger?: boolean;
   run?: (trigger: HTMLButtonElement) => void;
 }
 
@@ -146,7 +147,7 @@ export default function GrowthCard({ id, card, recordLabel, onRecord, onAsk, bat
       onToggle={(event) => setMenuOpen(event.currentTarget.matches(':popover-open'))}>
       <div className="workspace-context-menu-title" aria-hidden="true">{batch ? `已选 ${batch.count} 张卡片` : card.title}</div>
       {!batch && <button type="button" disabled={!onRecord} onClick={() => act((button) => onRecord?.(button))}>{recordLabel}</button>}
-      {(batch?.actions ?? actions)?.map(({ label, run }) => <button type="button" key={label} disabled={!run} onClick={() => { if (run) act(run); }}>{label}</button>)}
+      {(batch?.actions ?? actions)?.map(({ label, danger, run }) => <button type="button" key={label} data-danger={danger || undefined} disabled={!run} onClick={() => { if (run) act(run); }}>{label}</button>)}
       {!batch && <><button type="button" disabled={current} onClick={() => act(() => {
         if (goal) {
           setReplacing(true);

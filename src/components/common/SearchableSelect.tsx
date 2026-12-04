@@ -109,7 +109,11 @@ export default function SearchableSelect({ label, placeholder, options, value, o
             else if (allowCustomValue) setOpen(false);
           }
         }} />
-      {!inline && <span aria-hidden="true" className="searchable-select-chevron">⌄</span>}
+      {!inline && <span aria-hidden="true" className="searchable-select-chevron">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 6.25 8 10.25 12 6.25" />
+        </svg>
+      </span>}
     </div>
     <div ref={list} popover={inline ? undefined : 'manual'} hidden={Boolean(inline) && !open}
       className="searchable-select-options" id={`${id}-options`} role="listbox" aria-label={label}>

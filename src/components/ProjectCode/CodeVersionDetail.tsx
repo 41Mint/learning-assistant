@@ -38,7 +38,7 @@ function CodeReferences({ versionId }: { versionId: string }) {
   const inlineOnly = citedLogs.filter(({ id }) => !linkedLogs.has(id));
 
   return (
-    <section aria-label="引用记录">
+    <section className="code-references" aria-label="引用记录">
       <h3>引用记录</h3>
       {references.length === 0 && inlineOnly.length === 0 && <p className="code-muted">可在日志、词条或实践中关联这份代码。</p>}
       <ul className="code-link-list">
@@ -195,10 +195,7 @@ function ScriptPreview({ content, version, search, cited }: { content: string; v
   };
   return (
     <section className="code-preview" aria-label="脚本快照">
-      <div className="code-actions">
-        <h3>脚本快照</h3>
-        {content.trim() && <button type="button" className="knowledge-text-button" onClick={askScript}>询问脚本用途</button>}
-      </div>
+      <h3>脚本快照</h3>
       {match && <p className="code-muted">命中第 {match.line} 行</p>}
       {cited && !range && <p className="code-muted">此行范围在该版本中不可用。</p>}
       {content ? <div ref={preview} className="markdown-preview script-preview" data-search-body tabIndex={0}
@@ -300,7 +297,7 @@ export default function CodeVersionDetail({ version, project }: { version: CodeV
           setEditing(true);
         }}>编辑版本资料</button>
         <RelationLink kind="code" id={version.id} />
-        <button type="button" className="knowledge-text-button danger" disabled={busy || editing} onClick={() => setConfirmDelete(true)}>删除代码版本</button>
+        <button type="button" className="workspace-button" data-danger disabled={busy || editing} onClick={() => setConfirmDelete(true)}>删除代码版本</button>
       </div>
       <InlineReveal open={editing} trigger={editTrigger}>
         <form className="code-form" aria-label="编辑代码版本资料" onSubmit={(event) => { event.preventDefault(); void save(); }}>

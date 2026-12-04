@@ -292,7 +292,7 @@ export default function GrowthWorkspace({ active, draft, setDraft, exerciseDraft
   const groupActions = (ids: string[], ownerId?: string): GrowthCardAction[] => [moveAction(ids), ...(ownerId ? [{
     label: '移出当前卡组', run: canOpenForm ? () => removeFromGroup(ids) : undefined,
   }] : [])];
-  const removeTryAction = (ids: string[]): GrowthCardAction => ({ label: REMOVE_EXERCISE_LABEL,
+  const removeTryAction = (ids: string[]): GrowthCardAction => ({ label: REMOVE_EXERCISE_LABEL, danger: true,
     run: canOpenForm ? () => setDialog({ kind: 'remove-exercise', cardIds: ids }) : undefined });
   const acceptDrop = (event: BoardDragEvent, targetGroup?: string, targetCard?: string) => {
     if (!event.dataTransfer?.types.includes(GROWTH_DRAG_TYPE)) return;
@@ -527,7 +527,7 @@ export default function GrowthWorkspace({ active, draft, setDraft, exerciseDraft
       card={{ title: outcome.title, domains: outcome.domains, description: [description, note].filter(Boolean).join('\n') }}
       actions={[
         { label: '编辑实践', run: canOpenForm ? (trigger) => choosePractice('edit', outcome, trigger) : undefined },
-        { label: '删除实践', run: canOpenForm ? (trigger) => choosePractice('delete', outcome, trigger) : undefined },
+        { label: '删除实践', danger: true, run: canOpenForm ? (trigger) => choosePractice('delete', outcome, trigger) : undefined },
         ...groupActions([outcome.id], ownerId),
       ]}
       recordLabel="追加实践" onRecord={canOpenForm ? (trigger) => begin({ outcome, preset: Boolean(preset) }, trigger) : undefined}>

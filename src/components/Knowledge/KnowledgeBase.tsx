@@ -108,7 +108,7 @@ export default function KnowledgeBase() {
                 <button type="button" className="note-button" onClick={(event) => edit(event.currentTarget, selected)}>编辑词条</button>
                 <RelationLink kind="entry" id={selected.id} />
                 <a className="relation-entry-link" href={knowledgeNetworkHref(selected.id)}>在知识网络中查看</a>
-                <button type="button" className="knowledge-text-button danger" onClick={() => setConfirmDelete(selected.id)}>删除词条</button>
+                <button type="button" className="workspace-button" data-danger onClick={() => setConfirmDelete(selected.id)}>删除词条</button>
               </div>
             </div>
             {selected.aliases.length > 0 && <p className="knowledge-muted">别名：<HighlightedText text={selected.aliases.join('、')} words={search?.words} /></p>}

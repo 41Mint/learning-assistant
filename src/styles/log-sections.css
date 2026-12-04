@@ -106,8 +106,10 @@
   background: var(--app-active);
   color: var(--app-accent-text);
 }
+.log-section[data-search-expanded] > .inline-reveal { transition: none; }
+.log-section-body-wrap { padding-block: 2px 12px; }
 .log-sections .log-section-body {
-  margin: 2px 0 12px 14px;
+  margin: 0 0 0 14px;
   padding: 2px 0 2px 14px;
   border-inline-start: 2px solid var(--app-border);
 }
@@ -167,7 +169,7 @@
   justify-content: flex-start;
   gap: 6px;
   width: 100%;
-  min-height: 34px;
+  min-height: 32px;
   margin: 0;
   padding: 6px 10px;
   border: 0;

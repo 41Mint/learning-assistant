@@ -5,6 +5,7 @@ import type { SearchLocation } from '../../store/workspaceStore';
 import { getLogSections, latestLogSection, startsWithSectionTitle } from '../../utils/studyLogs';
 import CollapsibleNote from '../common/CollapsibleNote';
 import HighlightedText from '../common/HighlightedText';
+import InlineReveal from '../common/InlineReveal';
 import MarkdownContent from '../common/MarkdownContent';
 import RelationLink from '../Relations/RelationLink';
 import TrashLogDialog from './TrashLogDialog';
@@ -118,7 +119,9 @@ export default function LogSections({ log, persisted = true, importButton, onEdi
       {sections.map((section) => {
         const expanded = openIds.includes(section.id);
         const bodyId = prefix + section.id;
-        return <section key={section.id} data-log-section={section.id} data-expanded={expanded || undefined} className="log-section">
+        const searchOpen = expanded && search?.sectionId === section.id;
+        return <section key={section.id} data-log-section={section.id} data-expanded={expanded || undefined}
+          data-search-expanded={searchOpen || undefined} className="log-section">
           <div className="log-section-heading" onContextMenu={(event) => {
             if (event.shiftKey && event.button === 2) return;
             event.preventDefault();
@@ -139,9 +142,13 @@ export default function LogSections({ log, persisted = true, importButton, onEdi
               </svg>
             </button>
           </div>
-          <div id={bodyId} hidden={!expanded} data-search-body className="markdown-preview history-content log-section-body">
-            {expanded && <MarkdownContent content={section.content} searchWords={search?.words} onExpandImage={() => {}} />}
-          </div>
+          <InlineReveal id={bodyId} open={expanded}>
+            <div className="log-section-body-wrap">
+              <div data-search-body className="markdown-preview history-content log-section-body">
+                <MarkdownContent content={section.content} searchWords={search?.words} onExpandImage={() => {}} />
+              </div>
+            </div>
+          </InlineReveal>
         </section>;
       })}
     </>}
