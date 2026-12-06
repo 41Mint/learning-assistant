@@ -634,7 +634,7 @@ export default function GrowthWorkspace({ active, draft, setDraft, exerciseDraft
                 <h2 ref={focusedOutcome} tabIndex={-1}>{activeOutcome.title}</h2>
                 <small className="growth-muted">{activeOutcome.practices.length} 次实践</small>
                 {activeDescription && <p className="growth-note">{activeDescription}</p>}
-                {activeExercise?.done && <p className="growth-note"><strong>{PRACTICE_VERIFICATION_LABEL}</strong> {activeExercise.done}</p>}
+                {activeExercise?.done && <p className="growth-note growth-verification"><strong>{PRACTICE_VERIFICATION_LABEL}</strong> {activeExercise.done}</p>}
                 <ol className="growth-practices">
                   {activeOutcome.practices.map((practice) => {
                     const focused = practiceTarget?.outcomeId === activeOutcome.id && practiceTarget.practiceId === practice.id;
@@ -682,7 +682,7 @@ export default function GrowthWorkspace({ active, draft, setDraft, exerciseDraft
               </div>
               <div className="growth-card-meta">{activeExerciseDetails.domains.map((tag) => <span key={tag} className="growth-domain" data-domain={tag}>{tag}</span>)}</div>
               {activeExerciseDetails.action && <p className="growth-note">{activeExerciseDetails.action}</p>}
-              {activeExerciseDetails.done && <p className="growth-note"><strong>{PRACTICE_VERIFICATION_LABEL}</strong> {activeExerciseDetails.done}</p>}
+              {activeExerciseDetails.done && <p className="growth-note growth-verification"><strong>{PRACTICE_VERIFICATION_LABEL}</strong> {activeExerciseDetails.done}</p>}
               <PracticeSources practice={activeExerciseDetails.sources} />
             </article> : <GrowthCardGrid canReorder={canOpenForm} onReorder={(source, anchor, side) => reorder(source, anchor, side, 'try')}>
               {boardTiles('try')}

@@ -43,7 +43,15 @@ export function ReferenceOptions({ title, options, selected, onChange, emptyText
 
 export default function ReferenceChoices({ initiallyOpen, ...props }: ReferenceChoicesProps) {
   return <details className="reference-choices" open={initiallyOpen}>
-    <summary>{props.title}（{props.selected.length}）</summary>
-    <ReferenceOptions {...props} />
+    <summary>
+      <svg className="reference-choices-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none"
+        stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m6 4 4 4-4 4" />
+      </svg>
+      <span>{props.title}（{props.selected.length}）</span>
+    </summary>
+    <div className="reference-choices-body">
+      <ReferenceOptions {...props} />
+    </div>
   </details>;
 }

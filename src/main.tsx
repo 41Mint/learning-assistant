@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource/fira-code/latin-400.css'
 import './index.css'
 import './styles/terminal-skin.css'
+import './styles/gravity-skin.css'
 import App from './App.tsx'
 import { IS_TEST_WORKSPACE } from './utils/workspaceMode'
 

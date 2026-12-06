@@ -1,0 +1,337 @@
+/*
+ * 引力风格（Antigravity）：参考 Google Material 3 / Workspace / Gemini 设计语言。
+ * 只在根节点带 data-skin="gravity" 时生效，不影响经典与终端风格。
+ * 以柔和的色彩层级（Tonal Surface）、大圆角卡片与药丸胶囊交互为主，
+ * 常规界面保持克制的 Google Blue，仅在智能体悬浮按钮和主题预览处点缀极轻的蓝靛微光。
+ */
+
+:root[data-skin="gravity"] {
+  --skin-radius: 12px;
+  --skin-card-radius: 18px;
+  --skin-pill: 999px;
+}
+
+/* 日间：极浅云蓝画布、纸白浮卡、纯粹 Google Blue。 */
+:root[data-skin="gravity"][data-theme="light"] {
+  --app-bg: #f0f4f9;
+  --app-surface: #ffffff;
+  --app-text: #1f1f1f;
+  --app-muted: #5f6368;
+  --app-border: #dde3ea;
+  --app-accent: #0b57d0;
+  --app-accent-text: #0b57d0;
+  --app-active: #d3e3fd;
+  --app-danger: #b3261e;
+  --app-positive: #137333;
+  --app-inline-code-bg: #e9eef6;
+  --app-markdown-accent: #0b57d0;
+  --app-search-match-bg: #feefc3;
+  --app-picker-shadow: 0 4px 16px 2px rgb(15 23 42 / 0.1), 0 1px 4px rgb(15 23 42 / 0.06);
+  --app-code-bg: #f8fafd;
+  --app-code-active-line: #edf2fa;
+  --app-code-cited-line: #dce9fc;
+  --skin-on-accent: #ffffff;
+  --skin-tonal: #e8eef7;
+  --skin-tonal-hover: #dbe5f4;
+  --skin-card-shadow: 0 1px 2px rgb(11 87 208 / 0.04), 0 2px 10px rgb(15 23 42 / 0.035);
+  --skin-aurora: linear-gradient(135deg, #1a73e8 0%, #4b86f2 58%, #7b6cf6 100%);
+}
+
+/* 夜间：深炭黑画布、暖石墨层级卡片、柔亮 Material 天蓝。 */
+:root[data-skin="gravity"][data-theme="dark"] {
+  --app-bg: #131314;
+  --app-surface: #1e1f20;
+  --app-text: #e3e3e3;
+  --app-muted: #9aa0a6;
+  --app-border: #313335;
+  --app-accent: #a8c7fa;
+  --app-accent-text: #a8c7fa;
+  --app-active: #1c3558;
+  --app-danger: #f2b8b5;
+  --app-positive: #81c995;
+  --app-inline-code-bg: #282a2c;
+  --app-markdown-accent: #a8c7fa;
+  --app-search-match-bg: #fbbc0438;
+  --app-picker-shadow: 0 6px 24px rgb(0 0 0 / 0.55), 0 1px 4px rgb(0 0 0 / 0.35);
+  --app-code-bg: #18191b;
+  --app-code-active-line: #25272a;
+  --app-code-cited-line: #1c3558;
+  --skin-on-accent: #062e6f;
+  --skin-tonal: #282a2c;
+  --skin-tonal-hover: #323539;
+  --skin-card-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  --skin-aurora: linear-gradient(135deg, #8ab4f8 0%, #a8c7fa 58%, #beb0ff 100%);
+}
+
+/* ---------- 页面壳与导航（画布通透 + 胶囊态） ---------- */
+
+/* 顶栏同样不加 backdrop-filter、transform 或 filter，保证固定导航参照正常。 */
+:root[data-skin="gravity"] .app-header {
+  background: var(--app-bg);
+  border-bottom-color: color-mix(in srgb, var(--app-border) 55%, transparent);
+}
+:root[data-skin="gravity"] .app-brand {
+  border-inline-end-color: transparent;
+}
+:root[data-skin="gravity"] .app-brand-mark {
+  border-radius: 10px;
+}
+:root[data-skin="gravity"] .app-header h1 {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+:root[data-skin="gravity"] .app-navigation {
+  background: var(--app-bg);
+  border-right-color: color-mix(in srgb, var(--app-border) 55%, transparent);
+}
+@media (min-width: 721px) and (any-hover: hover) {
+  :root[data-skin="gravity"] .app-navigation:is(:hover:not([data-dismissed]), :has(:focus-visible)) {
+    background: var(--app-surface);
+    box-shadow: var(--app-picker-shadow);
+  }
+}
+:root[data-skin="gravity"] :is(.app-nav-item, .app-growth-links a, .app-navigation .open-resource-search, .app-navigation-toggle, .app-drawer-close) {
+  border-radius: var(--skin-pill);
+}
+:root[data-skin="gravity"] :is(.app-nav-item, .app-growth-links a, .app-navigation .open-resource-search):hover:not([aria-current="page"]) {
+  background: color-mix(in srgb, var(--app-text) 6%, transparent);
+}
+:root[data-skin="gravity"] :is(.app-nav-item[aria-current="page"], .app-growth-links a[aria-current="page"]) {
+  color: var(--app-accent-text);
+  background: var(--app-active);
+}
+:root[data-skin="gravity"] .app-growth-links {
+  border-inline-start-color: color-mix(in srgb, var(--app-border) 70%, transparent);
+}
+:root[data-skin="gravity"] .app-theme-panel {
+  border-inline-end-color: color-mix(in srgb, var(--app-border) 65%, transparent);
+}
+:root[data-skin="gravity"] .app-theme-card {
+  border-radius: 14px;
+}
+:root[data-skin="gravity"] .app-theme-mode-bar {
+  border-radius: var(--skin-pill);
+  background: var(--skin-tonal);
+  border-color: transparent;
+}
+:root[data-skin="gravity"] .app-theme-mode-button {
+  border-radius: var(--skin-pill);
+}
+
+/* ---------- 板块、弹窗与菜单（大圆角 + 轻阴影） ---------- */
+
+:root[data-skin="gravity"] .module-card {
+  border-radius: var(--skin-card-radius);
+  border-color: color-mix(in srgb, var(--app-border) 72%, transparent);
+  box-shadow: var(--skin-card-shadow);
+}
+:root[data-skin="gravity"] .test-workspace-banner {
+  border-radius: 14px;
+  border-color: transparent;
+}
+:root[data-skin="gravity"] :is(.workspace-dialog, .resource-search) {
+  border-radius: 24px;
+  border-color: color-mix(in srgb, var(--app-border) 65%, transparent);
+  box-shadow: var(--app-picker-shadow);
+}
+:root[data-skin="gravity"] :is(.workspace-context-menu, .date-picker-popover, .dev-tools-panel, .assistant-window-menu) {
+  border-radius: 14px;
+  border-color: color-mix(in srgb, var(--app-border) 72%, transparent);
+  box-shadow: var(--app-picker-shadow);
+}
+:root[data-skin="gravity"] .workspace-context-menu.growth-add-exercise[data-side="right"] {
+  border-radius: var(--skin-pill);
+  box-shadow: none;
+}
+:root[data-skin="gravity"] :is(.workspace-context-menu button:where(:not(.note-button)), .study-plan-menu a, .assistant-window-menu button) {
+  border-radius: 8px;
+}
+:root[data-skin="gravity"] :is(.growth-card, .growth-group-stack, .topic-task, .knowledge-entry-list button, .study-plan-item, .log-link-panel) {
+  border-radius: 14px;
+}
+
+/* ---------- 胶囊按钮、分段控件与输入框 ---------- */
+
+:root[data-skin="gravity"] .note-button {
+  border-radius: var(--skin-pill);
+  padding-inline: 16px;
+  background: var(--app-accent);
+  color: var(--skin-on-accent);
+  font-weight: 550;
+}
+:root[data-skin="gravity"] .note-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--app-accent) 88%, var(--app-text));
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--app-accent) 30%, transparent);
+}
+:root[data-skin="gravity"] .note-button.secondary {
+  background: var(--skin-tonal);
+  color: var(--app-text);
+}
+:root[data-skin="gravity"] .note-button.secondary:hover:not(:disabled) {
+  background: var(--skin-tonal-hover);
+  box-shadow: none;
+}
+:root[data-skin="gravity"] .note-button:focus-visible {
+  outline: 2px solid var(--skin-on-accent);
+  outline-offset: -4px;
+  box-shadow: none;
+}
+:root[data-skin="gravity"] .note-button.secondary:focus-visible {
+  outline-color: var(--app-accent);
+}
+:root[data-skin="gravity"] .workspace-button,
+:root[data-skin="gravity"] .growth-board-group-button,
+:root[data-skin="gravity"] .growth-workspace :is(.growth-board-toolbar, .growth-folder-controls) select {
+  border-radius: var(--skin-pill);
+  padding-inline: 13px;
+  background: var(--app-surface);
+  border-color: var(--app-border);
+}
+:root[data-skin="gravity"] .workspace-button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--app-active);
+  border-color: transparent;
+}
+:root[data-skin="gravity"] .workspace-button[data-danger]:is(:hover, :focus-visible):not(:disabled) {
+  background: color-mix(in srgb, var(--app-danger) 12%, var(--app-surface));
+  border-color: color-mix(in srgb, var(--app-danger) 30%, transparent);
+}
+:root[data-skin="gravity"] .relation-entry-link {
+  border-radius: var(--skin-pill);
+  padding-inline: 13px;
+  background: var(--app-surface);
+}
+:root[data-skin="gravity"] .workspace-icon-button,
+:root[data-skin="gravity"] .dev-tools-launcher {
+  border-radius: var(--skin-pill);
+}
+:root[data-skin="gravity"] .workspace-segments {
+  border-radius: var(--skin-pill);
+  padding: 3px;
+  background: var(--skin-tonal);
+  border-color: transparent;
+}
+:root[data-skin="gravity"] .workspace-segments > :is(a, button),
+:root[data-skin="gravity"] .workspace-segment-indicator {
+  border-radius: var(--skin-pill);
+}
+:root[data-skin="gravity"] .workspace-segment-indicator {
+  background: var(--app-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+:root[data-skin="gravity"] :is(.workspace-input, .search-input, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+  border-radius: 10px;
+}
+:root[data-skin="gravity"] input[type="checkbox"] {
+  border-radius: 4px;
+}
+:root[data-skin="gravity"] input[type="file"]::file-selector-button {
+  border-radius: var(--skin-pill);
+  background: var(--skin-tonal);
+  border-color: transparent;
+}
+:root[data-skin="gravity"] input[type="file"]::file-selector-button:hover {
+  background: var(--app-active);
+  color: var(--app-accent-text);
+}
+:root[data-skin="gravity"] :is(.study-plan-priority, .study-plan-goal-badge, .growth-domain, .study-plan-period-count) {
+  border-radius: var(--skin-pill);
+  padding-inline: 9px;
+}
+:root[data-skin="gravity"] .session-status {
+  border-radius: var(--skin-pill);
+  border-color: color-mix(in srgb, var(--app-border) 75%, transparent);
+  background: var(--app-surface);
+}
+:root[data-skin="gravity"] .session-status button,
+:root[data-skin="gravity"] .search-filters button {
+  border-radius: var(--skin-pill);
+  padding-inline: 11px;
+}
+:root[data-skin="gravity"] .search-filters button[aria-pressed="true"] {
+  color: var(--skin-on-accent);
+}
+
+/* ---------- 番茄钟与日历（Material 柔和圆润） ---------- */
+
+:root[data-skin="gravity"] .timer-display {
+  font-weight: 500;
+  font-size: 58px;
+  letter-spacing: -0.02em;
+}
+:root[data-skin="gravity"] .timer-progress {
+  height: 6px;
+  border-radius: var(--skin-pill);
+  background: var(--skin-tonal);
+}
+:root[data-skin="gravity"] .timer-controls button {
+  border-radius: var(--skin-pill);
+  padding-inline: 16px;
+  background: var(--skin-tonal);
+  border-color: transparent;
+  font-weight: 550;
+}
+:root[data-skin="gravity"] .timer-controls button:hover {
+  background: var(--skin-tonal-hover);
+  border-color: transparent;
+}
+:root[data-skin="gravity"] .timer-controls button:first-child {
+  background: var(--app-accent);
+  border-color: var(--app-accent);
+  color: var(--skin-on-accent);
+}
+:root[data-skin="gravity"] .timer-goal {
+  border-radius: 14px;
+  background: var(--skin-tonal);
+  border-color: transparent;
+}
+:root[data-skin="gravity"] .timer-goal[data-has-goal] {
+  background: var(--app-active);
+  border-color: transparent;
+}
+:root[data-skin="gravity"] :is(.calendar-day, .date-picker-day, .date-picker-nav-button, .date-picker-today) {
+  border-radius: var(--skin-pill);
+}
+:root[data-skin="gravity"] .calendar-day[aria-pressed="true"] {
+  color: var(--skin-on-accent);
+}
+:root[data-skin="gravity"] .calendar-day[aria-pressed="true"] .calendar-marker {
+  background: var(--skin-on-accent);
+}
+
+/* ---------- 智能体悬浮按钮（Material 3 FAB + 极轻蓝靛微光） ---------- */
+
+:root[data-skin="gravity"] .assistant-launcher {
+  border-radius: 16px;
+  background: var(--skin-aurora);
+  color: var(--skin-on-accent);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--app-accent) 32%, rgb(15 23 42 / 0.16));
+  transition: transform 180ms var(--app-motion-ease), box-shadow 180ms ease;
+}
+:root[data-skin="gravity"] .assistant-launcher:hover:not([data-dragging]) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--app-accent) 42%, rgb(15 23 42 / 0.22));
+}
+:root[data-skin="gravity"] .assistant-launcher:focus-visible {
+  outline: 2px solid var(--skin-on-accent);
+  outline-offset: -4px;
+  box-shadow: 0 0 0 3px var(--app-focus-glow);
+}
+:root[data-skin="gravity"] .assistant-icon-classic { display: none; }
+:root[data-skin="gravity"] .assistant-icon-gravity { display: block; }
+:root[data-skin="gravity"] .assistant-drawer {
+  border-radius: 22px;
+  box-shadow: var(--app-picker-shadow);
+}
+:root[data-skin="gravity"] :is(.assistant-close, .assistant-code-button, .assistant-prompt, .assistant-welcome .assistant-question-suggestions > summary, .growth-detail .growth-source-list a) {
+  border-radius: var(--skin-pill);
+}
+:root[data-skin="gravity"] .assistant-chat-question {
+  border-radius: 16px 16px 4px 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin="gravity"] :is(.note-button, .workspace-button, .app-nav-item, .app-growth-links a) {
+    transition: color var(--app-motion-duration) ease, background-color var(--app-motion-duration) ease,
+      border-color var(--app-motion-duration) ease, box-shadow var(--app-motion-duration) ease;
+  }
+}

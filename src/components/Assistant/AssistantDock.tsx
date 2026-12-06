@@ -377,6 +377,10 @@ export default function AssistantDock({ activePage, activeLog, onStart, onRecord
         <path d="m18 2.8 2.7 2.7L18 8.2l-2.7-2.7Z" fill="currentColor" stroke="none" />
         <path d="M8.4 11.4h4.8M8.4 14.4h3" />
       </svg>
+      <svg className="assistant-icon-gravity" width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M10.8 3.2c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7Z" />
+        <path d="M18.2 14.5c.3 1.7 1.1 2.5 2.8 2.8-1.7.3-2.5 1.1-2.8 2.8-.3-1.7-1.1-2.5-2.8-2.8 1.7-.3 2.5-1.1 2.8-2.8Z" opacity="0.88" />
+      </svg>
       {minimized && <span className="assistant-minimized-mark" aria-hidden="true">−</span>}
     </button>
     {menu?.launcher && operations}

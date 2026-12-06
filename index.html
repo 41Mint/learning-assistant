@@ -7,12 +7,7 @@
     <title>游戏开发学习助手</title>
     <script>
       (() => {
-        const themes = {
-          'classic-light': ['light'],
-          'classic-dark': ['dark'],
-          'terminal-light': ['light', 'terminal'],
-          'terminal-dark': ['dark', 'terminal'],
-        };
+        const skins = { classic: '', terminal: 'terminal', gravity: 'gravity' };
         let appearance;
         let legacyTheme;
         let legacySkin;
@@ -22,12 +17,23 @@
           legacySkin = localStorage.getItem('learning-assistant:skin');
         } catch { /* Use the system theme when storage is unavailable. */ }
         const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        let id = appearance === 'system' ? `classic-${system}` : Object.prototype.hasOwnProperty.call(themes, appearance) ? appearance : '';
-        if (!id) {
-          const scheme = legacyTheme === 'light' || legacyTheme === 'dark' ? legacyTheme : system;
-          id = legacySkin === 'terminal' ? `terminal-${scheme}` : `classic-${scheme}`;
+        let colorScheme = system;
+        let skin = '';
+        if (appearance === 'system') {
+          colorScheme = system;
+        } else if (appearance && appearance.startsWith('system:')) {
+          const name = appearance.slice(7);
+          skin = Object.prototype.hasOwnProperty.call(skins, name) ? skins[name] : '';
+        } else if (appearance && /^([a-z-]+)-(light|dark)$/.test(appearance)) {
+          const parts = /^([a-z-]+)-(light|dark)$/.exec(appearance);
+          if (parts && Object.prototype.hasOwnProperty.call(skins, parts[1])) {
+            skin = skins[parts[1]];
+            colorScheme = parts[2];
+          }
+        } else {
+          if (legacyTheme === 'light' || legacyTheme === 'dark') colorScheme = legacyTheme;
+          if (legacySkin && Object.prototype.hasOwnProperty.call(skins, legacySkin)) skin = skins[legacySkin];
         }
-        const [colorScheme, skin] = themes[id] || [system];
         document.documentElement.dataset.theme = colorScheme;
         if (skin) document.documentElement.dataset.skin = skin;
         else delete document.documentElement.dataset.skin;

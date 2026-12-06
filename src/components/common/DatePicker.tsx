@@ -99,7 +99,10 @@ export default function DatePicker({
     const anchor = wrapper.current?.getBoundingClientRect();
     if (!panel || !anchor) return;
     const edge = 8;
-    const left = Math.max(edge, Math.min(anchor.left, window.innerWidth - panel.offsetWidth - edge));
+    const preferredLeft = anchor.width > panel.offsetWidth + 24
+      ? anchor.right - panel.offsetWidth
+      : anchor.left;
+    const left = Math.max(edge, Math.min(preferredLeft, window.innerWidth - panel.offsetWidth - edge));
     const top = anchor.bottom + panel.offsetHeight + edge <= window.innerHeight
       ? anchor.bottom + 4
       : Math.max(edge, anchor.top - panel.offsetHeight - 4);

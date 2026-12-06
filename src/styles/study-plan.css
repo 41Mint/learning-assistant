@@ -117,7 +117,7 @@
   pointer-events: none;
 }
 .study-plan-period-heading { justify-content: space-between; margin-block-end: 10px; }
-.study-plan-period-heading h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.study-plan-period-heading h3 { margin: 0; font-size: 14px; font-weight: 650; color: var(--app-muted); }
 .study-plan-period-count {
   display: inline-flex;
   align-items: center;
@@ -137,10 +137,10 @@
 .study-plan-items { display: grid; list-style: none; padding: 0; margin: 0; }
 .study-plan-item-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 14px;
+  gap: 6px 14px;
   padding: 10px 0;
 }
 .study-plan-page .study-plan-items { gap: 8px; }
@@ -191,18 +191,23 @@
   flex: none;
   color: var(--app-muted);
   opacity: 0.55;
-  padding-block-start: 2px;
   transition: opacity 140ms ease, color 140ms ease;
 }
 .study-plan-item:hover .study-plan-drag-handle { opacity: 1; }
 .study-plan-item[draggable="true"] { cursor: grab; }
 .study-plan-item[draggable="true"] .study-plan-drag-handle { cursor: grab; }
 .study-plan-item-description {
-  flex: 1 1 10rem;
+  flex: 1 1 13rem;
   min-width: 0;
   display: grid;
-  gap: 6px;
+  gap: 3px;
   overflow-wrap: anywhere;
+}
+.study-plan-item-text {
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--app-text);
 }
 .study-plan-item-title {
   justify-self: start;
@@ -211,9 +216,9 @@
   background: transparent;
   color: var(--app-accent-text);
   font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 14.5px;
+  font-weight: 550;
+  line-height: 1.45;
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -221,7 +226,16 @@
 .study-plan-item-title:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
 :root[data-skin="terminal"][data-theme="light"] .study-plan-item-title { color: var(--app-accent); }
 .study-plan-item-title:disabled { color: var(--app-muted); cursor: default; }
-.study-plan-item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; line-height: 1.35; }
+.study-plan-item-tail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  margin-inline-start: auto;
+}
+.study-plan-item-meta { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; line-height: 1.35; }
+.study-plan-kind { color: var(--app-muted); font-size: 12px; font-weight: 550; }
 .study-plan-priority {
   --study-plan-priority-ink: var(--app-muted);
   --study-plan-priority-bg: color-mix(in srgb, var(--app-muted) 11%, var(--app-surface));
@@ -309,12 +323,15 @@
   font-size: 11px;
   font-weight: 400;
 }
-.history-study-plan { padding-block-end: 8px; }
-.history-study-plan .study-plan-heading { margin-block-end: 10px; }
-.history-study-plan .study-plan-heading > h3 { margin: 0; }
-.history-study-plan .study-plan-periods { gap: 12px; }
-.history-study-plan .study-plan-period + .study-plan-period { padding-block-start: 10px; }
-.history-study-plan .study-plan-item-row { padding: 6px 0; }
+.history-study-plan { padding-block-end: 10px; }
+.history-study-plan .study-plan-heading { margin-block-end: 12px; }
+.history-study-plan .study-plan-heading > h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.history-study-plan .study-plan-periods { gap: 14px; }
+.history-study-plan .study-plan-period + .study-plan-period { padding-block-start: 12px; }
+.history-study-plan .study-plan-period-heading { margin-block-end: 6px; }
+.history-study-plan .study-plan-period-heading h3 { font-size: 13px; font-weight: 600; color: var(--app-muted); }
+.history-study-plan .study-plan-items { gap: 2px; }
+.history-study-plan .study-plan-item-row { padding: 7px 0; }
 .calendar-plan-marker {
   position: absolute;
   bottom: 3px;
@@ -325,6 +342,14 @@
   border-radius: 50%;
 }
 
+@media (max-width: 560px) {
+  .study-plan-item-tail {
+    width: 100%;
+    justify-content: space-between;
+    margin-inline-start: 0;
+  }
+  .study-plan-item-meta { justify-content: flex-start; }
+}
 @media (max-width: 440px) {
   .study-plan-editor-schedule { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .study-plan-editor-schedule > :first-child { grid-column: 1 / -1; }

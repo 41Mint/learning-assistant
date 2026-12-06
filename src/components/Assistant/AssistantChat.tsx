@@ -263,7 +263,7 @@ export default function AssistantChat({ source, active, onAction, codeExcerpt, o
   </div>;
   return <section className="assistant-chat" aria-label="自由问答">
     <div ref={transcript} className="assistant-transcript" role="log" aria-label="问答记录">
-      {!toolActive && !turns.length && !pending && !codeExcerpt && !growthReference && <div className="assistant-answer">
+      {!toolActive && !turns.length && !pending && !codeExcerpt && !growthReference && <div className="assistant-answer assistant-welcome">
         <p>想回顾什么，或想让我帮你做什么？</p>
         <details className="assistant-question-suggestions">
           <summary>看看可以做什么</summary>

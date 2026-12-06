@@ -4,7 +4,7 @@ import type { GrowthView } from '../../store/workspaceStore';
 import { studyPlanHref } from '../../store/workspaceStore';
 import ResourceSearch from '../Search/ResourceSearch';
 import { useAppTheme } from './useAppTheme';
-import type { AppThemePreference } from './useAppTheme';
+import type { AppColorMode } from './useAppTheme';
 
 const items = [
   { id: 'today', label: '今日学习', icon: 'M3 10 12 3l9 7v10h-6v-6H9v6H3Z' },
@@ -16,7 +16,13 @@ const items = [
 ] as const;
 
 const THEME_ICON = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 3a6 6 0 0 1 0 12V6Z';
-const CLOSE_ICON = 'm6 6 12 12M18 6 6 18';
+const SUN_ICON = 'M12 4.5V2.5m0 19v-2M4.5 12h-2m19 0h-2M6.7 6.7 5.3 5.3m13.4 13.4-1.4-1.4m0-10.6 1.4-1.4M5.3 18.7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z';
+const MOON_ICON = 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z';
+const COLOR_MODES: readonly { id: AppColorMode; label: string }[] = [
+  { id: 'system', label: '跟随系统' },
+  { id: 'light', label: '日间' },
+  { id: 'dark', label: '夜间' },
+];
 
 function NavIcon({ path }: { path: string }) {
   return <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7"
@@ -31,14 +37,17 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
   const [drawer, setDrawer] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [themePanelOpen, setThemePanelOpen] = useState(false);
-  const { preference, active, themes, selectTheme } = useAppTheme();
+  const { colorMode, colorScheme, activeSkin, skins, selectSkin, selectColorMode, toggleColorScheme } = useAppTheme();
   const mobileTrigger = useRef<HTMLButtonElement>(null);
   const drawerClose = useRef<HTMLButtonElement>(null);
   const themeTrigger = useRef<HTMLButtonElement>(null);
   const themePanel = useRef<HTMLElement>(null);
   const inGrowth = activePage === 'path' || activePage === 'code';
   const inStudyPlan = activePage === 'study-plan';
-  const currentThemeSummary = preference === 'system' ? `跟随系统 · ${active.label}` : active.label;
+  const schemeLabel = colorScheme === 'dark' ? '夜间' : '日间';
+  const currentThemeSummary = colorMode === 'system'
+    ? `跟随系统 · ${activeSkin.label}${schemeLabel}`
+    : `${activeSkin.label}${schemeLabel}`;
 
   useEffect(() => {
     if (!drawer) return;
@@ -70,10 +79,6 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
     }
   };
 
-  const chooseTheme = (next: AppThemePreference) => {
-    selectTheme(next);
-  };
-
   const closeDrawer = () => {
     setThemePanelOpen(false);
     setDrawer(false);
@@ -102,7 +107,7 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
       <button className="app-navigation-backdrop" type="button" tabIndex={-1} aria-hidden={!drawer} aria-label="关闭页面菜单" onClick={closeDrawer} />
       <div className="app-navigation-links" id="app-navigation-links">
         <div className="app-navigation-heading">
-          <button ref={drawerClose} type="button" className="app-drawer-close" aria-label="收起导航" onClick={closeDrawer}><NavIcon path={CLOSE_ICON} /></button>
+          <button ref={drawerClose} type="button" className="app-drawer-close" aria-label="收起导航" onClick={closeDrawer}><NavIcon path="m6 6 12 12M18 6 6 18" /></button>
         </div>
         {items.map(({ id, label, icon }) => <div key={id} className="app-nav-group">
           <a href={`#${id}`} className="app-nav-item" aria-label={label}
@@ -143,8 +148,17 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
           event.preventDefault();
           event.stopPropagation();
           closeThemePanel(true);
+        } else if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+          const modeGroup = event.currentTarget.querySelector<HTMLElement>('.app-theme-mode-bar');
+          const options = Array.from(modeGroup?.querySelectorAll<HTMLElement>('[role="radio"]') ?? []);
+          const index = options.indexOf(document.activeElement as HTMLElement);
+          if (index < 0) return;
+          event.preventDefault();
+          const next = (index + (event.key === 'ArrowLeft' ? -1 : 1) + options.length) % options.length;
+          options[next]?.focus({ preventScroll: true });
         } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-          const options = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]'));
+          const skinGroup = event.currentTarget.querySelector<HTMLElement>('.app-theme-panel-list');
+          const options = Array.from(skinGroup?.querySelectorAll<HTMLElement>('[role="radio"]') ?? []);
           const index = options.indexOf(document.activeElement as HTMLElement);
           if (index < 0) return;
           event.preventDefault();
@@ -158,44 +172,52 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
           <h2>界面主题</h2>
           <p className="app-theme-panel-hint">可保持打开，边切页面边对比</p>
         </div>
-        <button type="button" className="workspace-icon-button" aria-label="关闭主题面板" title="关闭主题面板"
-          onClick={() => closeThemePanel(true)}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"
-            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={CLOSE_ICON} /></svg>
-        </button>
-      </div>
-      <div className="app-theme-panel-list" role="radiogroup" aria-label="选择界面主题">
-        <button type="button" role="radio" className="app-theme-card app-theme-card-system"
-          aria-checked={preference === 'system'} onClick={() => chooseTheme('system')}>
-          <span className="app-theme-system-icon" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="2" y="2.5" width="12" height="8.5" rx="1.5" />
-              <path d="M5.5 13.5h5M8 11v2.5" />
+        <div className="app-theme-panel-actions">
+          <button type="button" className="workspace-icon-button"
+            aria-label={colorScheme === 'dark' ? '切换到日间模式' : '切换到夜间模式'}
+            title={colorScheme === 'dark' ? '切换到日间模式' : '切换到夜间模式'}
+            onClick={toggleColorScheme}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={colorScheme === 'dark' ? SUN_ICON : MOON_ICON} />
             </svg>
-          </span>
-          <span className="app-theme-card-meta">
-            <strong>跟随系统</strong>
-            <small>自动切换浅色 / 深色</small>
-          </span>
-          <span className="app-theme-check" aria-hidden="true">{preference === 'system' ? '✓' : ''}</span>
-        </button>
-        <hr className="app-theme-divider" aria-hidden="true" />
-        {themes.map((option) => (
-          <button key={option.id} type="button" role="radio" className="app-theme-card"
-            aria-checked={preference === option.id} onClick={() => chooseTheme(option.id)}>
-            <span className="app-theme-preview" aria-hidden="true" data-skin-preview={option.skin || undefined}
-              style={{ background: option.swatches[0] }}>
-              <span className="app-theme-preview-card" style={{ background: option.swatches[1] }}>
-                <span className="app-theme-preview-accent" style={{ background: option.swatches[2] }} />
-                {option.skin === 'terminal' && <span className="app-theme-preview-signal" />}
-              </span>
-            </span>
-            <span className="app-theme-card-row">
-              <strong>{option.label}</strong>
-              <span className="app-theme-check" aria-hidden="true">{preference === option.id ? '✓' : ''}</span>
-            </span>
+          </button>
+          <button type="button" className="workspace-icon-button" aria-label="关闭主题面板" title="关闭主题面板"
+            onClick={() => closeThemePanel(true)}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+      </div>
+      <div className="app-theme-mode-bar" role="radiogroup" aria-label="明暗模式">
+        {COLOR_MODES.map((mode) => (
+          <button key={mode.id} type="button" role="radio" className="app-theme-mode-button"
+            aria-checked={colorMode === mode.id} onClick={() => selectColorMode(mode.id)}>
+            {mode.label}
           </button>
         ))}
+      </div>
+      <div className="app-theme-panel-list" role="radiogroup" aria-label="选择界面风格">
+        {skins.map((option) => {
+          const swatches = option.swatches[colorScheme];
+          return (
+            <button key={option.id} type="button" role="radio" className="app-theme-card"
+              aria-checked={activeSkin.id === option.id} onClick={() => selectSkin(option.id)}>
+              <span className="app-theme-preview" aria-hidden="true" data-skin-preview={option.skin || undefined}
+                style={{ background: swatches[0] }}>
+                <span className="app-theme-preview-card" style={{ background: swatches[1] }}>
+                  <span className="app-theme-preview-accent" style={{ background: swatches[2], ['--preview-accent' as string]: swatches[2] }} />
+                  {option.skin === 'terminal' && <span className="app-theme-preview-signal" />}
+                  {option.skin === 'gravity' && <span className="app-theme-preview-dots"><i /><i /><i /><i /></span>}
+                </span>
+              </span>
+              <span className="app-theme-card-row">
+                <strong>{option.label}{schemeLabel}</strong>
+                <span className="app-theme-check" aria-hidden="true">{activeSkin.id === option.id ? '✓' : ''}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </aside>
   </>;

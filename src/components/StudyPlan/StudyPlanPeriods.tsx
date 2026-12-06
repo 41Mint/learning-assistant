@@ -48,15 +48,18 @@ export default function StudyPlanPeriods({ items, describe, periodActions, perio
                 <div className="study-plan-item-row">
                   {drag && <span aria-hidden="true" className="study-plan-drag-handle" title={drag.enabled ? '拖动调整时段' : undefined}>⠿</span>}
                   <div className="study-plan-item-description">
-                    {itemTitle?.(item, detail.label) ?? <span>{detail.label}</span>}
+                    {itemTitle?.(item, detail.label) ?? <span className="study-plan-item-text">{detail.label}</span>}
+                    {item.note && <p className="study-plan-note">{item.note}</p>}
+                  </div>
+                  <div className="study-plan-item-tail">
                     <div className="study-plan-item-meta">
-                      <small className="study-plan-muted">{kind}{detail.status && ` · ${detail.status}`}</small>
+                      {detail.status && <small className="study-plan-muted">{detail.status}</small>}
+                      <small className="study-plan-kind">{kind}</small>
                       <small className="study-plan-priority" data-priority={priority.id}>{priority.label}优先级</small>
                       {detail.goalLabel && <small className="study-plan-goal-badge">{detail.goalLabel}</small>}
                     </div>
-                    {item.note && <p className="study-plan-note">{item.note}</p>}
+                    {actions && <div className="study-plan-item-actions">{actions(item, detail.label)}</div>}
                   </div>
-                  {actions && <div className="study-plan-item-actions">{actions(item, detail.label)}</div>}
                 </div>
                 {itemEditor?.(item)}
               </div>
