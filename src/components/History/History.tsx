@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useStudyLogStore } from '../../store/studyLogStore';
+import { useStudyPlanStore } from '../../store/studyPlanStore';
 import { getTodayDate } from '../../utils/storage';
 import LogSections from '../StudyLog/LogSections';
 import { createTodayLogDraft } from '../../utils/studyLogs';
@@ -7,12 +8,13 @@ import HighlightedText from '../common/HighlightedText';
 import { useScrollToSearchMatch } from '../common/useScrollToSearchMatch';
 import KnowledgeLinks from '../Knowledge/KnowledgeLinks';
 import CodeLinksPanel from '../ProjectCode/CodeLinksPanel';
-import { useWorkspaceStore } from '../../store/workspaceStore';
+import { studyPlanHref, useWorkspaceStore } from '../../store/workspaceStore';
 import type { LogEditingProps } from '../StudyLog/LogContentEditor';
 import LogMetadataField from '../StudyLog/LogMetadataField';
 import LogTaskLinks from '../StudyLog/LogTaskLinks';
 import useMarkdownImport from '../StudyLog/useMarkdownImport';
 import useLogSectionEditor from '../StudyLog/useLogSectionEditor';
+import StudyPlanPeriods from '../StudyPlan/StudyPlanPeriods';
 
 interface CalendarDay {
   date: string; // YYYY-MM-DD
@@ -32,6 +34,9 @@ const formatDateStr = (date: Date): string => {
 const History = ({ draft, setDraft }: LogEditingProps) => {
   const { logs, loadLogs, getLogByDate, changeTag, renameTag } = useStudyLogStore();
   const { historyDate: selectedDate, openLog, search: searchLocation } = useWorkspaceStore();
+  const plans = useStudyPlanStore((state) => state.items);
+  const plannedDates = useMemo(() => new Set(plans.map(({ date }) => date)), [plans]);
+  const selectedPlan = plans.filter(({ date }) => date === selectedDate);
   const [calendarView, setCalendarView] = useState(() => ({ date: selectedDate, month: new Date(`${selectedDate}T12:00:00`) }));
   const currentMonth = useMemo(() => calendarView.date === selectedDate ? calendarView.month : new Date(`${selectedDate}T12:00:00`), [calendarView, selectedDate]);
   const [message, setMessage] = useState('');
@@ -181,13 +186,15 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
         {calendarDays.map((day, index) => {
           const dayNum = parseInt(day.date.split('-')[2]);
           const isSelected = selectedDate === day.date;
+          const hasPlan = plannedDates.has(day.date);
+          const description = day.hasLog ? `，学习 ${day.duration} 分钟` : hasPlan ? '' : '，无记录';
 
           return (
             <button
               key={index}
               type="button"
               onClick={() => selectDate(day.date)}
-              aria-label={`${day.date}${day.hasLog ? `，学习 ${day.duration} 分钟` : '，无记录'}`}
+              aria-label={`${day.date}${description}${hasPlan ? '，有学习安排' : ''}`}
               aria-pressed={isSelected}
               data-today={day.isToday || undefined}
               data-outside-month={!day.isCurrentMonth || undefined}
@@ -197,10 +204,19 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
               {day.hasLog && (
                 <span className="calendar-marker" aria-hidden="true" />
               )}
+              {hasPlan && !day.hasLog && <span className="calendar-plan-marker" aria-hidden="true" />}
             </button>
           );
         })}
       </div>
+
+      {selectedPlan.length > 0 && <section className="history-record history-study-plan" aria-label="当天学习安排">
+        <div className="study-plan-heading">
+          <h3>当天学习安排</h3>
+          <a className="workspace-button" href={studyPlanHref(selectedDate)}>编辑安排</a>
+        </div>
+        <StudyPlanPeriods items={selectedPlan} />
+      </section>}
 
       {/* 选中日期的详细信息 */}
       {selectedLog && (

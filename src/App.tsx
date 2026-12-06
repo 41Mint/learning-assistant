@@ -3,6 +3,7 @@ import Pomodoro from './components/Pomodoro/Pomodoro';
 import StudyLog from './components/StudyLog/StudyLog';
 import Streak from './components/Streak/Streak';
 import History from './components/History/History';
+import StudyPlanPage from './components/StudyPlan/StudyPlanPage';
 import GrowthWorkspace from './components/Growth/GrowthWorkspace';
 import DataBackup from './components/DataManagement/DataBackup';
 import DevTools from './components/DevTools/DevTools';
@@ -21,12 +22,13 @@ import { startSectionDraft } from './components/StudyLog/useLogSectionEditor';
 import { getLogSections, latestLogSection } from './utils/studyLogs';
 import { usePomodoroStore } from './store/pomodoroStore';
 import { useStudyLogStore } from './store/studyLogStore';
+import { useStudyPlanStore } from './store/studyPlanStore';
 import { useStreakStore } from './store/streakStore';
 import { useCurrentGoalStore } from './store/currentGoalStore';
 import { useGrowthStore } from './store/growthStore';
 import { growthBoardHref, readWorkspaceHash, useWorkspaceStore } from './store/workspaceStore';
 import { IS_TEST_WORKSPACE } from './utils/workspaceMode';
-import { generateId } from './utils/storage';
+import { generateId, STORAGE_KEYS } from './utils/storage';
 import { GROWTH_PRESETS } from './data/growthPresets';
 import { normalizedName } from './utils/knowledge';
 import { growthExercises } from './utils/growth';
@@ -38,6 +40,7 @@ const PAGES = [
   { id: 'today', label: '今日学习' },
   { id: 'path', label: '成长记录' },
   { id: 'history', label: '历史回顾' },
+  { id: 'study-plan', label: '学习安排' },
   { id: 'knowledge', label: '知识词条' },
   { id: 'network', label: '知识网络' },
   { id: 'data', label: '数据管理' },
@@ -87,6 +90,7 @@ function App() {
   const addDuration = useStudyLogStore((state) => state.addDuration);
   const todayLog = useStudyLogStore((state) => state.currentLog);
   const historyDate = useWorkspaceStore((state) => state.historyDate);
+  const studyPlanDate = useWorkspaceStore((state) => state.studyPlanDate);
   const historyLog = useStudyLogStore((state) => state.logs.find((log) => log.date === historyDate));
   const updateStreak = useStreakStore((state) => state.updateStreak);
   const currentGoal = useCurrentGoalStore((state) => state.goal);
@@ -108,6 +112,16 @@ function App() {
   }, [enterPage]);
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [activePage]);
+
+  useEffect(() => {
+    const { loadPlan } = useStudyPlanStore.getState();
+    loadPlan();
+    const syncPlan = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEYS.STUDY_PLAN || event.key === null) loadPlan();
+    };
+    window.addEventListener('storage', syncPlan);
+    return () => window.removeEventListener('storage', syncPlan);
+  }, []);
 
   // 当完成番茄钟时，自动增加学习时长并更新Streak
   useEffect(() => {
@@ -189,6 +203,9 @@ function App() {
             <Streak />
           </aside>
         </section>
+        {activePage === 'study-plan' && <section id="study-plan" className="workspace-panel" aria-label="学习安排">
+          <StudyPlanPage key={studyPlanDate} date={studyPlanDate} />
+        </section>}
         <section id="data" className="workspace-panel" aria-label="数据管理" hidden={activePage !== 'data'}>
           <DataBackup />
         </section>

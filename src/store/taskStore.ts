@@ -31,6 +31,19 @@ function checkedTasks({ tasks, isLoaded }: TaskStore): LearningTask[] {
   return tasks;
 }
 
+export function readCurrentTasks(): LearningTask[] {
+  return checkedTasks(useTaskStore.getState());
+}
+
+export function prepareTaskCreation(draft: TaskDraft) {
+  const current = readCurrentTasks();
+  if (!readSkillTree().topics.some(({ id }) => id === draft.parentSkillId)) throw new Error('所选主题已不可用，请重新选择。');
+  const title = draft.title.trim();
+  if (!title) throw new Error('请填写任务名称。');
+  const task = makeTask({ ...draft, title, description: draft.description.trim() });
+  return { task, tasks: [...current, task] };
+}
+
 export const useTaskStore = create<TaskStore>((set, get) => ({
   tasks: [],
   isLoaded: false,
@@ -47,12 +60,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   },
 
   addTaskToLog: (draft, logId, taskIds, previousIds) => {
-    const current = checkedTasks(get());
-    if (!readSkillTree().topics.some(({ id }) => id === draft.parentSkillId)) throw new Error('所选主题已不可用，请重新选择。');
-    const title = draft.title.trim();
-    if (!title) throw new Error('请填写任务名称。');
-    const task = makeTask({ ...draft, title, description: draft.description.trim() });
-    const tasks = [...current, task];
+    const { task, tasks } = prepareTaskCreation(draft);
     const logs = logsWithTaskLinks(logId, [...taskIds, task.id], previousIds, new Set(tasks.map(({ id }) => id)));
     if (!logs) return;
     try {

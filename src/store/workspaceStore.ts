@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { GrowthBoardView } from '../types';
 import type { RelationNodeRef } from '../types/relations';
 import { searchWords } from '../utils/resourceSearch';
-import { getTodayDate } from '../utils/storage';
+import { getTodayDate, isCalendarDate } from '../utils/storage';
 import { readCodeCitation } from '../utils/codeCitation';
 import type { CodeLineRange } from '../utils/codeCitation';
 import { PRACTICE_IDEAS_LABEL, PRACTICE_RECORDS_LABEL } from '../utils/growthLabels';
@@ -98,6 +98,10 @@ export function topicTaskHref(taskId: string) {
   return '#path/topics?' + new URLSearchParams({ task: taskId });
 }
 
+export function studyPlanHref(date?: string) {
+  return date ? '#study-plan/' + date : '#study-plan';
+}
+
 export function relationHref({ kind, id }: RelationNodeRef): string {
   return '#relations/' + kind + '/' + encodeURIComponent(id);
 }
@@ -116,6 +120,7 @@ export function workspaceResourceTarget(href: string) {
 
 interface WorkspaceStore {
   historyDate: string;
+  studyPlanDate: string;
   entryId: string | null;
   codeVersionId: string | null;
   codeCitationRange: CodeLineRange | undefined;
@@ -137,6 +142,7 @@ interface WorkspaceStore {
 }
 export const useWorkspaceStore = create<WorkspaceStore>((set) => ({
   historyDate: initial.page === 'history' && isDate(initial.id) ? initial.id : getTodayDate(),
+  studyPlanDate: initial.page === 'study-plan' && isCalendarDate(initial.id) ? initial.id : getTodayDate(),
   entryId: initial.page === 'knowledge' && initial.id ? initial.id : null,
   codeVersionId: initial.page === 'code' && initial.id ? initial.id : null,
   codeCitationRange: readCodeCitation(window.location.hash)?.range,
@@ -162,6 +168,7 @@ export const useWorkspaceStore = create<WorkspaceStore>((set) => ({
     }
     if (page === 'knowledge' && id) selection.entryId = id;
     if (page === 'history' && isDate(id)) selection.historyDate = id;
+    if (page === 'study-plan') selection.studyPlanDate = isCalendarDate(id) ? id : getTodayDate();
     if (page === 'code') selection.codeVersionId = id || null;
     if (page === 'data') selection.recycleCategory = recycleCategory;
     if (page === 'path') {

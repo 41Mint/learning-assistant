@@ -49,11 +49,52 @@ function insertedOrder(ids: string[], source: string, anchor: string, side: 'bef
   return order;
 }
 
+export function readGrowth() {
+  const raw = localStorage.getItem(STORAGE_KEYS.GROWTH);
+  return raw === null ? emptyGrowth() : validateGrowth(JSON.parse(raw));
+}
+
+function checkCurrent({ version, outcomes, exercises, groups, hiddenPresetIds, cardOrder, boardOrder }: GrowthData) {
+  if (JSON.stringify(readGrowth()) !== JSON.stringify({ version, outcomes, exercises, hiddenPresetIds, groups, cardOrder, boardOrder })) {
+    throw new Error('成长记录已经在其他页面更新，请刷新后重试。');
+  }
+}
+
+function growthWithChange(current: GrowthStore, change: Partial<GrowthData>) {
+  const { isLoaded, error, outcomes, exercises, hiddenPresetIds, groups, cardOrder, boardOrder } = current;
+  if (!isLoaded || error) throw new Error(error || '成长记录正在加载。');
+  return validateGrowth({ version: 1, outcomes, exercises, hiddenPresetIds, groups, cardOrder, boardOrder, ...change });
+}
+
+function exerciseChanges({ exercises, outcomes, groups, hiddenPresetIds }: GrowthData, exercise: SavedExercise, groupId?: string) {
+  if (outcomes.some(({ id }) => id === exercise.id) || hiddenPresetIds.includes(exercise.id)) {
+    throw new Error(`这张卡片已离开「${PRACTICE_IDEAS_LABEL}」。`);
+  }
+  const title = normalizedName(exercise.title);
+  if (!title) throw new Error('请输入卡片名称。');
+  const overriddenIds = new Set(exercises.map(({ id }) => id));
+  const cards = [...outcomes, ...exercises, ...GROWTH_PRESETS.filter(({ id }) => !overriddenIds.has(id))];
+  if (cards.some((card) => card.id !== exercise.id && normalizedName(card.title) === title)) {
+    throw new Error('已有同名卡片。');
+  }
+  return {
+    exercises: exercises.some(({ id }) => id === exercise.id)
+      ? exercises.map((item) => item.id === exercise.id ? exercise : item) : [...exercises, exercise],
+    groups: groupId ? groups.map((group) => group.id === groupId
+      ? { ...group, cardIds: [...new Set([...group.cardIds, exercise.id])] } : group) : groups,
+  };
+}
+
+export function prepareExerciseEdit(exercise: SavedExercise) {
+  const current = useGrowthStore.getState();
+  const data = growthWithChange(current, exerciseChanges(current, exercise));
+  checkCurrent(current);
+  return data;
+}
+
 export const useGrowthStore = create<GrowthStore>((set, get) => {
   const persist = (change: Partial<GrowthData>, arrangementHistory: ArrangementHistory = { undo: [], redo: [] }) => {
-    const { isLoaded, error, outcomes, exercises, hiddenPresetIds, groups, cardOrder, boardOrder } = get();
-    if (!isLoaded || error) throw new Error(error || '成长记录正在加载。');
-    const data = validateGrowth({ version: 1, outcomes, exercises, hiddenPresetIds, groups, cardOrder, boardOrder, ...change });
+    const data = growthWithChange(get(), change);
     localStorage.setItem(STORAGE_KEYS.GROWTH, JSON.stringify(data));
     set({ ...data, cardOrder: data.cardOrder, boardOrder: data.boardOrder, arrangementHistory });
   };
@@ -63,14 +104,6 @@ export const useGrowthStore = create<GrowthStore>((set, get) => {
     const current = get();
     persist(change, { undo: [...current.arrangementHistory.undo.slice(-49), snapshot(current)], redo: [] });
   };
-  const checkCurrent = ({ version, outcomes, exercises, groups, hiddenPresetIds, cardOrder, boardOrder }: GrowthData) => {
-    const raw = localStorage.getItem(STORAGE_KEYS.GROWTH);
-    const stored = raw === null ? emptyGrowth() : validateGrowth(JSON.parse(raw));
-    if (JSON.stringify(stored) !== JSON.stringify({ version, outcomes, exercises, hiddenPresetIds, groups, cardOrder, boardOrder })) {
-      throw new Error('成长记录已经在其他页面更新，请刷新后重试。');
-    }
-  };
-
   return {
     ...emptyGrowth(),
     isLoaded: false,
@@ -79,8 +112,7 @@ export const useGrowthStore = create<GrowthStore>((set, get) => {
     loadGrowth: () => {
       if (get().isLoaded) return;
       try {
-        const raw = localStorage.getItem(STORAGE_KEYS.GROWTH);
-        const data = raw === null ? emptyGrowth() : validateGrowth(JSON.parse(raw));
+        const data = readGrowth();
         set({ ...data, isLoaded: true });
       } catch {
         set({ isLoaded: true, error: '成长记录读取失败，已保留浏览器中的原始数据。' });
@@ -128,25 +160,7 @@ export const useGrowthStore = create<GrowthStore>((set, get) => {
       }
       return true;
     },
-    editExercise: (exercise, groupId) => {
-      const { exercises, outcomes, groups, hiddenPresetIds } = get();
-      if (outcomes.some(({ id }) => id === exercise.id) || hiddenPresetIds.includes(exercise.id)) {
-        throw new Error(`这张卡片已离开「${PRACTICE_IDEAS_LABEL}」。`);
-      }
-      const title = normalizedName(exercise.title);
-      if (!title) throw new Error('请输入卡片名称。');
-      const overriddenIds = new Set(exercises.map(({ id }) => id));
-      const cards = [...outcomes, ...exercises, ...GROWTH_PRESETS.filter(({ id }) => !overriddenIds.has(id))];
-      if (cards.some((card) => card.id !== exercise.id && normalizedName(card.title) === title)) {
-        throw new Error('已有同名卡片。');
-      }
-      persist({
-        exercises: exercises.some(({ id }) => id === exercise.id)
-          ? exercises.map((item) => item.id === exercise.id ? exercise : item) : [...exercises, exercise],
-        groups: groupId ? groups.map((group) => group.id === groupId
-          ? { ...group, cardIds: [...new Set([...group.cardIds, exercise.id])] } : group) : groups,
-      });
-    },
+    editExercise: (exercise, groupId) => persist(exerciseChanges(get(), exercise, groupId)),
     removeExercises: (ids) => {
       const data = get();
       const completed = new Set(data.outcomes.map(({ id }) => id));

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import type { GrowthView } from '../../store/workspaceStore';
+import { studyPlanHref } from '../../store/workspaceStore';
 import ResourceSearch from '../Search/ResourceSearch';
 import { useAppTheme } from './useAppTheme';
 import type { AppThemePreference } from './useAppTheme';
@@ -36,6 +37,7 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
   const themeTrigger = useRef<HTMLButtonElement>(null);
   const themePanel = useRef<HTMLElement>(null);
   const inGrowth = activePage === 'path' || activePage === 'code';
+  const inStudyPlan = activePage === 'study-plan';
   const currentThemeSummary = preference === 'system' ? `跟随系统 · ${active.label}` : active.label;
 
   useEffect(() => {
@@ -105,9 +107,14 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
         {items.map(({ id, label, icon }) => <div key={id} className="app-nav-group">
           <a href={`#${id}`} className="app-nav-item" aria-label={label}
             aria-current={activePage === id && (id !== 'path' || growthView !== 'topics') ? 'page' : undefined}
-            data-active={id === 'path' && inGrowth || undefined} onClick={follow}>
+            data-active={(id === 'path' && inGrowth || id === 'today' && inStudyPlan) || undefined} onClick={follow}>
             <NavIcon path={icon} /><span className="app-nav-label">{label}</span>
           </a>
+          {id === 'today' && <div className="app-growth-links" role="group" aria-label="今日学习子页">
+            <a href={studyPlanHref()} aria-label="学习安排" aria-current={inStudyPlan ? 'page' : undefined} onClick={follow}>
+              <NavIcon path="M5 5h14v15H5zM5 9h14M9 3v4m6-4v4M8 13h3m2 0h3m-8 4h3" /><span className="app-nav-label">学习安排</span>
+            </a>
+          </div>}
           {id === 'path' && <div className="app-growth-links" role="group" aria-label="成长记录子页">
             <a href="#path/topics" aria-label="参考路径与任务" aria-current={activePage === 'path' && growthView === 'topics' ? 'page' : undefined} onClick={follow}>
               <NavIcon path="M6 6h12M6 12h12M6 18h12M3 6h.01M3 12h.01M3 18h.01" /><span className="app-nav-label">参考路径与任务</span>

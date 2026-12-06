@@ -59,13 +59,14 @@ export default function DataBackup() {
     pendingBackup.version < 6 ? '已删除日志' : '',
     pendingBackup.version < 7 ? '已删除词条' : '',
     pendingBackup.version < 8 ? '已删除代码版本' : '',
+    pendingBackup.version < 11 ? '学习安排' : '',
   ].filter(Boolean) : [];
   return (
     <>
     <RecycleBin />
     <section className="module-card backup-card bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
       <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">💾 数据备份与恢复</h2>
-      <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">备份包含日志、回收站、图片、词条、成长记录、项目代码、参考主题与任务及学习进度。恢复会替换当前浏览器中的对应数据。</p>
+      <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">备份包含日志、回收站、图片、词条、成长记录、项目代码、参考主题、任务、学习安排和进度。恢复会替换当前浏览器中的对应数据。</p>
       <div className="mt-5 flex flex-wrap gap-3">
         <button type="button" disabled={busy} onClick={handleExport} className="note-button">{busy ? '处理中…' : '导出完整备份'}</button>
         <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="note-button secondary">选择备份文件恢复</button>
@@ -80,13 +81,14 @@ export default function DataBackup() {
           {pendingBackup.version >= 7 && <p>回收站中有 {pendingBackup.data.knowledge.trash.entries.length} 个词条。</p>}
           {pendingBackup.version >= 8 && <p>回收站中有 {pendingBackup.data.projectCode.trash.versions.length} 个代码版本。</p>}
           {pendingBackup.data.skillTree?.topics && <p>{pendingBackup.data.skillTree.topics.length} 个参考主题。</p>}
+          {pendingBackup.data.studyPlan && <p>{pendingBackup.data.studyPlan.length} 项学习安排。</p>}
           <p>{pendingBackup.data.knowledge.entries.length} 个知识词条、{pendingBackup.data.knowledge.logLinks.length} 个日志关联、{pendingBackup.data.knowledge.relations.length} 个词条间关联。</p>
           <p>{pendingBackup.data.growth.outcomes.length} 项成果、{pendingBackup.data.growth.outcomes.reduce((count, outcome) => count + outcome.practices.length, 0)} 次实践。</p>
           <p>{pendingBackup.data.projectCode.projects.length} 个项目、{pendingBackup.data.projectCode.versions.length} 个代码版本、{effectiveCodeLinks(pendingBackup.data.projectCode, pendingBackup.data.growth.outcomes, pendingBackup.data.knowledge.entries).length} 条代码关联。</p>
           {pendingBackup.data.projectCode.projects.some((project) => project.directory) && (
             <p>{pendingBackup.data.projectCode.projects.filter((project) => project.directory).length} 份项目目录快照及其职责说明。</p>
           )}
-          <p className="mt-2 text-sm font-medium text-red-700 dark:text-red-300">恢复会替换当前数据，建议先导出当前备份。{missing.length > 0 && `该旧备份不包含${missing.join('、')}，恢复后这些内容为空。`}</p>
+          <p className="mt-2 text-sm font-medium text-red-700 dark:text-red-300">恢复会替换当前数据，建议先导出当前备份。{missing.length > 0 && `这份备份缺少${missing.join('、')}，恢复后这些内容为空。`}</p>
           <div className="mt-3 flex gap-3">
             <button type="button" disabled={busy} onClick={restore} className="note-button" style={{ backgroundColor: '#dc2626' }}>确认恢复并刷新</button>
             <button type="button" disabled={busy} onClick={() => { setPendingBackup(null); setMessage('已取消恢复，当前数据未更改。'); }} className="note-button secondary">取消</button>

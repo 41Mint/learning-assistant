@@ -7,6 +7,7 @@ const STORAGE_KEYS = {
   SKILL_TREE: STORAGE_PREFIX + 'skill-tree',
   CURRENT_GOAL: STORAGE_PREFIX + 'current-goal',
   TASKS: STORAGE_PREFIX + 'tasks',
+  STUDY_PLAN: STORAGE_PREFIX + 'study-plan',
   STREAK: STORAGE_PREFIX + 'streak',
   SETTINGS: STORAGE_PREFIX + 'settings',
   POMODORO_TODAY: STORAGE_PREFIX + 'pomodoro-today',

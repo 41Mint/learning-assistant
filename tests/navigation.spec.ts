@@ -98,7 +98,7 @@ test('历史草稿在切换入口后保留，长笔记可用固定导航直接�
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test('窄屏六个入口可操作，页面无横向溢出', async ({ page }, testInfo) => {
+test('窄屏主要入口和学习安排可操作，页面无横向溢出', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: '主要功能' });
@@ -107,7 +107,7 @@ test('窄屏六个入口可操作，页面无横向溢出', async ({ page }, tes
   await expect(nav.getByRole('button', { name: '检索资料' })).toBeVisible();
   const closed = (await nav.boundingBox())!;
   await menu.press('Enter');
-  await expect(nav.getByRole('link')).toHaveCount(8);
+  await expect(nav.getByRole('link')).toHaveCount(9);
   expect((await nav.boundingBox())!.height).toBe(closed.height);
   await page.screenshot({ path: testInfo.outputPath('mobile-menu.png') });
   await nav.getByRole('link', { name: '历史回顾', exact: true }).press('Escape');
@@ -117,7 +117,7 @@ test('窄屏六个入口可操作，页面无横向溢出', async ({ page }, tes
   await menu.click();
   await nav.getByRole('button', { name: '关闭页面菜单', exact: true }).click({ position: { x: 370, y: 300 } });
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
-  for (const label of ['今日学习', '成长记录', '历史回顾', '知识词条', '知识网络', '数据管理']) {
+  for (const label of ['今日学习', '学习安排', '成长记录', '历史回顾', '知识词条', '知识网络', '数据管理']) {
     await navigate(page, label);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
@@ -154,6 +154,8 @@ test('贴左图标侧栏悬停覆盖展开，子页支持刷新和历史记录',
   await page.getByRole('link', { name: '游戏开发学习助手首页' }).focus();
   await page.keyboard.press('Tab');
   await expect(group.getByText('项目代码')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(nav.getByRole('group', { name: '今日学习子页' }).getByRole('link', { name: '学习安排' })).toBeFocused();
   const topics = nav.getByRole('link', { name: '参考路径与任务', exact: true });
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');

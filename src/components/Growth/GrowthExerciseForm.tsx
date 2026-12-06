@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useGrowthStore } from '../../store/growthStore';
 import type { SavedExercise } from '../../types';
 import { withGrowthDomain } from '../../utils/growthDomains';
-import { ADD_EXERCISE_LABEL, PRACTICE_VERIFICATION_LABEL } from '../../utils/growthLabels';
+import { ADD_EXERCISE_LABEL } from '../../utils/growthLabels';
 import FocusEditor from '../common/FocusEditor';
-import GrowthDomainFields from './GrowthDomainFields';
+import GrowthExerciseFields from './GrowthExerciseFields';
 
 export interface GrowthExerciseDraft {
   exercise: SavedExercise;
@@ -32,13 +32,7 @@ export default function GrowthExerciseForm({ exercise, creating, groupId, onSave
         setError(error instanceof Error ? error.message : '保存卡片失败，请重试。');
       }
     }}>
-    <label className="growth-field">卡片名称<input required maxLength={100} value={draft.title}
-      onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label>
-    <GrowthDomainFields domains={draft.domains} onChange={(domains) => setDraft({ ...draft, domains })}
-      customName={customDomain} onCustomNameChange={setCustomDomain} />
-    <label className="growth-field">卡片说明（可选）<textarea rows={4} maxLength={1200} value={draft.action}
-      onChange={(event) => setDraft({ ...draft, action: event.target.value })} /></label>
-    <label className="growth-field">{PRACTICE_VERIFICATION_LABEL}（可选）<textarea rows={3} maxLength={1200} value={draft.done}
-      onChange={(event) => setDraft({ ...draft, done: event.target.value })} /></label>
+    <GrowthExerciseFields value={draft} onChange={(fields) => setDraft((current) => ({ ...current, ...fields }))}
+      customDomain={customDomain} onCustomDomainChange={setCustomDomain} />
   </FocusEditor>;
 }

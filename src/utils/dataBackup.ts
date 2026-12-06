@@ -11,12 +11,15 @@ import { emptyProjectCode, validateProjectCode } from './projectCode';
 import { readBackupAssets, replaceBackupAssets } from './projectCodeStorage';
 import { validateSkillTree } from './skillPathStorage';
 import type { SkillTreeStorage } from './skillPathStorage';
+import { readStudyPlan, validateStudyPlan } from './studyPlan';
+import type { StudyPlanItem } from './studyPlan';
 
 interface BackupImage { id: string; name: string; type: string; base64: string }
 interface BackupData {
   studyLogs: StudyLog[];
   trashedLogs: TrashedStudyLog[];
   tasks: LearningTask[];
+  studyPlan?: StudyPlanItem[];
   skillTree: SkillTreeStorage | null;
   currentGoal: Record<string, unknown> | null;
   streak: Record<string, unknown> | null;
@@ -28,7 +31,7 @@ interface BackupData {
 }
 export interface BackupFile {
   format: 'learning-assistant-backup';
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
   exportedAt: string;
   data: BackupData;
   images: BackupImage[];
@@ -66,7 +69,8 @@ function optionalRecord(value: unknown): Record<string, unknown> | null {
 export function parseBackup(value: unknown): BackupFile {
   if (!isRecord(value) || value.format !== 'learning-assistant-backup'
     || (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4
-      && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10)
+      && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8
+      && value.version !== 9 && value.version !== 10 && value.version !== 11)
     || typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt)) || !isRecord(value.data)) {
     throw new Error('无法识别该备份，请选择由学习助手导出的 JSON 文件。');
   }
@@ -79,6 +83,7 @@ export function parseBackup(value: unknown): BackupFile {
   }
   const studyLogs: StudyLog[] = raw.studyLogs;
   const tasks: LearningTask[] = raw.tasks;
+  const studyPlan = value.version >= 11 ? validateStudyPlan(raw.studyPlan) : undefined;
   const allLogs = [...studyLogs, ...trashedLogs];
   const logIds = new Set(allLogs.map((log) => log.id));
   const knowledge = value.version >= 3 ? validateKnowledge(raw.knowledge, logIds) : emptyKnowledge();
@@ -122,7 +127,7 @@ export function parseBackup(value: unknown): BackupFile {
   }
   return {
     format: 'learning-assistant-backup', version: value.version, exportedAt: value.exportedAt,
-    data: { studyLogs, trashedLogs, tasks, skillTree, currentGoal, streak, settings: optionalRecord(raw.settings), pomodoroToday: optionalRecord(raw.pomodoroToday), knowledge, growth, projectCode }, images,
+    data: { studyLogs, trashedLogs, tasks, studyPlan, skillTree, currentGoal, streak, settings: optionalRecord(raw.settings), pomodoroToday: optionalRecord(raw.pomodoroToday), knowledge, growth, projectCode }, images,
   };
 }
 
@@ -154,10 +159,12 @@ export async function createBackup(): Promise<BackupFile> {
   raw.tasks ??= [];
   raw.knowledge ??= emptyKnowledge();
   raw.growth ??= emptyGrowth();
+  const studyPlan = readStudyPlan();
+  if (studyPlan.length) raw.studyPlan = studyPlan;
   const assets = await readBackupAssets();
   raw.projectCode = assets.projectCode;
   const images = await Promise.all(assets.images.map(encodeImage));
-  const version = stored.some((log) => log.sections !== undefined) ? 10 : 9;
+  const version = studyPlan.length ? 11 : stored.some((log) => log.sections !== undefined) ? 10 : 9;
   return parseBackup({ format: 'learning-assistant-backup', version, exportedAt: new Date().toISOString(), data: raw, images });
 }
 
@@ -170,6 +177,7 @@ export async function restoreBackup(backup: BackupFile): Promise<void> {
   }));
   const mappings: Array<[string, unknown]> = [
     [STORAGE_KEYS.STUDY_LOGS, [...checked.data.studyLogs, ...checked.data.trashedLogs]], [STORAGE_KEYS.TASKS, checked.data.tasks],
+    [STORAGE_KEYS.STUDY_PLAN, checked.data.studyPlan ?? null],
     [STORAGE_KEYS.SKILL_TREE, checked.data.skillTree], [STORAGE_KEYS.CURRENT_GOAL, checked.data.currentGoal],
     [STORAGE_KEYS.STREAK, checked.data.streak], [STORAGE_KEYS.SETTINGS, checked.data.settings], [STORAGE_KEYS.POMODORO_TODAY, checked.data.pomodoroToday],
     [STORAGE_KEYS.KNOWLEDGE, checked.data.knowledge],
