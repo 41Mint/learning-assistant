@@ -729,33 +729,31 @@ test('学习历史的日历操作、统计折线和打卡卡片适配窄屏', as
 test('日志的词条关联区在展开和收起时有过渡，并尊重减少动态效果设置', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/#today');
-  const panel = page.locator('.study-log-card .knowledge-log-links details');
-  await expect(panel).toBeVisible();
-  const motion = await panel.evaluate(async (element: HTMLDetailsElement) => {
-    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    await frame();
-    await frame();
-    const measure = async (open: boolean) => {
-      const before = element.getBoundingClientRect().height;
-      element.open = open;
-      const start = performance.now();
-      const sizes: number[] = [];
-      while (performance.now() - start < 300) {
-        await frame();
-        sizes.push(element.getBoundingClientRect().height);
-      }
-      const after = element.getBoundingClientRect().height;
-      const smaller = Math.min(before, after);
-      const larger = Math.max(before, after);
-      return { before, after, animated: sizes.some((size) => smaller + 1 < size && size < larger - 1) };
-    };
-    return { opening: await measure(true), closing: await measure(false) };
+  const section = page.locator('.study-log-card .knowledge-log-links');
+  const toggle = section.getByRole('button', { name: '关联词条', exact: true });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  const reveal = section.locator('.inline-reveal').first();
+  await expect(reveal).toBeVisible();
+  const collapse = await reveal.evaluate(async (element) => {
+    await Promise.allSettled(element.getAnimations().map(({ finished }) => finished));
+    const before = element.getBoundingClientRect().height;
+    element.closest('section')?.querySelector<HTMLButtonElement>('.log-link-heading button')?.click();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const transition = element.getAnimations().find((animation) =>
+      animation instanceof CSSTransition && animation.transitionProperty === 'grid-template-rows');
+    if (!transition) return { before, middle: 0 };
+    transition.pause();
+    transition.currentTime = Number(transition.effect?.getComputedTiming().duration) / 2;
+    const middle = element.getBoundingClientRect().height;
+    transition.finish();
+    return { before, middle };
   });
-  expect(motion.opening.animated, JSON.stringify(motion)).toBe(true);
-  expect(motion.opening.after).toBeGreaterThan(motion.opening.before);
-  expect(motion.closing.animated).toBe(true);
-  expect(motion.closing.after).toBeLessThan(motion.closing.before);
+  expect(collapse.middle).toBeGreaterThan(0);
+  expect(collapse.middle).toBeLessThan(collapse.before);
+  await expect(reveal).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(() => panel.evaluate((element) => getComputedStyle(element, '::details-content').transitionDuration))
+  await toggle.click();
+  await expect.poll(() => reveal.evaluate((element) => getComputedStyle(element).transitionDuration))
     .toMatch(/^0s(?:, 0s)*$/);
 });

@@ -271,9 +271,10 @@ test('旧知识点手动建词条；日志多对多关联、改名、跨月回�
   await navigate(page, '历史回顾');
   await page.getByLabel('定位学习日期').fill('2026-10-02');
   const panel = page.locator('#study-history').getByRole('region', { name: '关联知识词条' });
-  await panel.getByText('关联已有词条 / 新建词条', { exact: true }).click();
+  await panel.getByRole('button', { name: '关联词条', exact: true }).click();
   await panel.getByLabel('关联说明（可选）').fill('初次接触，见 PPU 小节');
   await panel.getByRole('button', { name: '创建并关联：PPU', exact: true }).click();
+  await panel.getByRole('button', { name: '新建词条', exact: true }).click();
   await panel.getByLabel('新词条名称').fill('Sprite 切割');
   await panel.getByRole('button', { name: '新建并关联', exact: true }).click();
   await expect(panel.getByRole('link')).toHaveCount(2);
@@ -284,7 +285,7 @@ test('旧知识点手动建词条；日志多对多关联、改名、跨月回�
   await expect(page.getByLabel('定位学习日期')).toHaveValue('2026-10-02');
   await expect(page.getByRole('heading', { name: '2026 年 10 月', exact: true })).toBeVisible();
   await page.getByLabel('定位学习日期').fill('2026-11-04');
-  await panel.getByText('关联已有词条 / 新建词条', { exact: true }).click();
+  await panel.getByRole('button', { name: '关联词条', exact: true }).click();
   const picker = panel.getByRole('combobox', { name: '已有词条', exact: true });
   await picker.click();
   await expect(panel.getByRole('option')).toHaveText(['PPU', 'Sprite 切割']);
@@ -351,7 +352,7 @@ test('名称/别名冲突阻止保存；相关词条双向且去重；解除及�
   await navigate(page, '历史回顾');
   await page.getByLabel('定位学习日期').fill('2026-10-02');
   const panel = page.locator('#study-history').getByRole('region', { name: '关联知识词条' });
-  await panel.getByText('关联已有词条 / 新建词条', { exact: true }).click();
+  await panel.getByRole('button', { name: '关联词条', exact: true }).click();
   await panel.getByRole('combobox', { name: '已有词条', exact: true }).click();
   await panel.getByRole('option', { name: 'PPU', exact: true }).click();
   await panel.getByRole('button', { name: '关联选中词条 / 更新说明', exact: true }).click();

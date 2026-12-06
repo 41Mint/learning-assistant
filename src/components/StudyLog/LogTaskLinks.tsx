@@ -24,13 +24,13 @@ export default function LogTaskLinks({ log }: { log: StudyLog }) {
   });
   const linked = taskIds.flatMap((id) => options.find((task) => task.id === id) ?? []);
 
-  return <section className="log-task-links" aria-label="关联任务">
-    <div className="log-task-heading">
+  return <section className="log-link-section log-task-links" aria-label="关联任务">
+    <div className="log-link-heading">
       <h3>关联任务{linked.length > 0 ? `（${linked.length}）` : ''}</h3>
       {isLoaded && <button ref={trigger} type="button" className="workspace-button" aria-expanded={open}
         aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}>{open ? '收起任务' : '选择任务'}</button>}
     </div>
-    {linked.length > 0 && <ul className="log-task-list">{linked.map(({ id, title, topic }) => {
+    {linked.length > 0 && <ul className="log-link-list">{linked.map(({ id, title, topic }) => {
       const href = topicTaskHref(id);
       return <li key={id}><a href={href} {...workspaceResourceTarget(href)}>{title}</a>
         {topic && <span className="knowledge-muted">{topic}</span>}</li>;
@@ -70,7 +70,7 @@ function LogTaskSelection({ log, topics, options, onClose }: {
     setError('');
   };
 
-  return <section className="log-task-panel" aria-label="选择关联任务" onKeyDown={(event) => {
+  return <section className="log-link-panel" aria-label="选择关联任务" onKeyDown={(event) => {
     if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.defaultPrevented) return;
     event.stopPropagation();
     event.preventDefault();
@@ -80,16 +80,18 @@ function LogTaskSelection({ log, topics, options, onClose }: {
     <div className="reference-choices">
       <ReferenceOptions title="学习任务" options={options} selected={selected} emptyText="暂无学习任务。" onChange={setSelected} />
     </div>
-    <div className="code-actions detail-actions">
+    <div className="log-link-actions">
+      <button type="button" className="note-button" disabled={adding} onClick={() => save()}>保存关联</button>
       {topics.length > 0 ? <button ref={addTrigger} type="button" className="workspace-button" aria-expanded={adding}
         aria-controls={adding ? addFormId : undefined} disabled={adding}
         onClick={() => { setError(''); setAdding(true); }}>添加任务</button>
         : <a className="knowledge-text-button" href="#path/topics">去参考路径添加主题</a>}
-      <button type="button" className="note-button" disabled={adding} onClick={() => save()}>保存关联</button>
       <button type="button" className="workspace-button" onClick={onClose}>取消</button>
     </div>
     <InlineReveal id={addFormId} open={adding} trigger={addTrigger}>
-      <NewLogTask topics={topics} onSave={save} onCancel={closeForm} />
+      <div className="log-link-subform">
+        <NewLogTask topics={topics} onSave={save} onCancel={closeForm} />
+      </div>
     </InlineReveal>
     {error && <p role="alert">{error}</p>}
   </section>;
@@ -113,7 +115,7 @@ function NewLogTask({ topics, onSave, onCancel }: {
         options={topics.map(({ id, name, category, description }) => ({ id, label: name, fields: [category, description] }))} />
     </div>
     <TaskFields title={title} description={description} onTitle={setTitle} onDescription={setDescription} />
-    <div className="code-actions detail-actions">
+    <div className="log-link-actions">
       <button type="submit" className="note-button" disabled={!valid}>保存任务并关联</button>
       <button type="button" className="workspace-button" onClick={onCancel}>取消新建</button>
     </div>

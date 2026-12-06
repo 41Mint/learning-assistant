@@ -82,8 +82,10 @@ export default function CodeVersionForm({ target, onSaved, onCancel }: CodeVersi
           <textarea rows={2} value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} placeholder="例如：第一次实现点击判定" />
         </label>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" className="note-button">{busy ? '保存中…' : '保存版本'}</button>
-        <button type="button" className="note-button secondary" onClick={onCancel}>取消</button>
+        <div className="log-link-actions">
+          <button type="submit" className="note-button">{busy ? '保存中…' : '保存版本'}</button>
+          <button type="button" className="workspace-button" onClick={onCancel}>取消</button>
+        </div>
       </fieldset>
     </form>
   );

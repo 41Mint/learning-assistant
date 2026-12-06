@@ -24,7 +24,7 @@ test('Day 03 实际日志保留截图，在 Input Direction 旁预览并定位 U
   await importer.getByRole('button', { name: '保存到该日期' }).click();
 
   const attachments = history.getByRole('region', { name: '项目代码', exact: true });
-  await attachments.getByText('项目代码（0）', { exact: true }).click();
+  await attachments.getByRole('button', { name: '关联代码', exact: true }).click();
   await attachments.getByRole('button', { name: '添加代码版本', exact: true }).click();
   const version = attachments.getByRole('form', { name: '保存代码版本' });
   await version.getByLabel('项目名称').fill('Adventure using URP');

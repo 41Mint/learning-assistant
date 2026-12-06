@@ -35,9 +35,9 @@ async function seedStudyContext(page: Page) {
   }, { date: firstDate });
 }
 
-async function openLogCodeForm(page: Page, count = 0) {
+async function openLogCodeForm(page: Page, _count = 0) {
   const panel = page.getByRole('region', { name: '项目代码', exact: true });
-  await panel.getByText('项目代码（' + count + '）', { exact: true }).click();
+  await panel.getByRole('button', { name: '关联代码', exact: true }).click();
   await panel.getByRole('button', { name: '添加代码版本', exact: true }).click();
   return { panel, form: panel.getByRole('form', { name: '保存代码版本' }) };
 }
@@ -451,9 +451,9 @@ test('项目目录预览、批量保存、职责说明、日志回链与备份�
 
   await page.goto('/#history/' + firstDate);
   const panel = page.getByRole('region', { name: '项目代码', exact: true });
-  await panel.getByText('项目代码（0）', { exact: true }).click();
+  await panel.getByRole('button', { name: '关联代码', exact: true }).click();
   await panel.getByRole('button', { name: '添加代码版本', exact: true }).click();
-  const reveal = panel.locator('.inline-reveal');
+  const reveal = panel.locator('.log-link-panel .inline-reveal');
   const collapse = await reveal.evaluate(async (element) => {
     await Promise.allSettled(element.getAnimations().map(({ finished }) => finished));
     const before = element.getBoundingClientRect().height;
@@ -924,7 +924,9 @@ test('同名脚本分版本保存，日志、词条与两次实践打开对应�
   await deleteVersion.getByRole('button', { name: '移入回收站' }).click();
   await expect(page.getByRole('article', { name: '打地鼠练习' })).toContainText('1 个代码版本');
   await page.goto('/#history/' + firstDate);
-  await expect(page.getByRole('region', { name: '项目代码', exact: true }).getByText('项目代码（0）', { exact: true })).toBeVisible();
+  const codePanel = page.getByRole('region', { name: '项目代码', exact: true });
+  await expect(codePanel.getByRole('heading', { name: '项目代码', exact: true })).toBeVisible();
+  await expect(codePanel.getByRole('listitem')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '点击判断笔记' })).toBeVisible();
 });
 
