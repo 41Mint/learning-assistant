@@ -1,4 +1,7 @@
 import { useId, useRef, useState } from 'react';
+import { useCurrentGoalStore } from '../../store/currentGoalStore';
+import { usePomodoroStore } from '../../store/pomodoroStore';
+import { useStudyLogStore } from '../../store/studyLogStore';
 import { useStudyPlanStore } from '../../store/studyPlanStore';
 import { studyPlanHref } from '../../store/workspaceStore';
 import { getTodayDate, isCalendarDate } from '../../utils/storage';
@@ -8,6 +11,7 @@ import InlineReveal from '../common/InlineReveal';
 import WorkspaceDialog from '../common/WorkspaceDialog';
 import StudyPlanEditor from './StudyPlanEditor';
 import StudyPlanMenu from './StudyPlanMenu';
+import type { StudyPlanQuickToggle } from './StudyPlanMenu';
 import StudyPlanPeriods from './StudyPlanPeriods';
 import useStudyPlanDrag from './useStudyPlanDrag';
 import useStudyPlanSources from './useStudyPlanSources';
@@ -21,6 +25,12 @@ interface EditorRequest {
 
 export default function StudyPlanPage({ date }: { date: string }) {
   const { items, error, moveItem, removeItem } = useStudyPlanStore();
+  const dayLog = useStudyLogStore((state) => state.logs.find((log) => log.date === date));
+  const setLogTasks = useStudyLogStore((state) => state.setLogTasks);
+  const currentGoal = useCurrentGoalStore((state) => state.goal);
+  const setCurrentGoal = useCurrentGoalStore((state) => state.setCurrentGoal);
+  const clearCurrentGoal = useCurrentGoalStore((state) => state.clearCurrentGoal);
+  const running = usePomodoroStore((state) => state.isRunning);
   const sources = useStudyPlanSources();
   const [editor, setEditor] = useState<EditorRequest>();
   const [removing, setRemoving] = useState<{ item: StudyPlanItem; label: string; trigger: HTMLButtonElement }>();
@@ -67,10 +77,49 @@ export default function StudyPlanPage({ date }: { date: string }) {
       (savedButton || previous?.trigger)?.focus();
     });
   };
+  const toggleLogLink = (item: StudyPlanItem) => {
+    setNotice('');
+    setActionError('');
+    if (!dayLog) {
+      setActionError('所选日期暂无日志，无法关联。');
+      return;
+    }
+    const previous = dayLog.taskIds ?? [];
+    const linked = previous.includes(item.target.id);
+    const next = linked ? previous.filter((id) => id !== item.target.id) : [...previous, item.target.id];
+    try {
+      setLogTasks(dayLog.id, next, previous);
+      setNotice(linked ? '已取消关联当日日志。' : '已关联当日日志。');
+    } catch (problem) {
+      setActionError(problem instanceof Error ? problem.message : '无法更新日志关联，请重试。');
+    }
+  };
+  const toggleGoal = (item: StudyPlanItem, label: string) => {
+    setNotice('');
+    setActionError('');
+    if (running) {
+      setActionError('暂停计时后可切换学习目标。');
+      return;
+    }
+    const active = currentGoal?.type === item.target.type && currentGoal.id === item.target.id;
+    try {
+      if (active) {
+        clearCurrentGoal();
+        setNotice(item.target.type === 'task' ? '已取消学习目标。' : '已取消练习参考。');
+      } else {
+        setCurrentGoal({ type: item.target.type, id: item.target.id, label });
+        setNotice(item.target.type === 'task' ? '已设为学习目标。' : '已用作练习参考。');
+      }
+    } catch (problem) {
+      setActionError(problem instanceof Error ? problem.message : '无法更新学习目标，请重试。');
+    }
+  };
   const addingIn = (period: StudyPeriod) => editor?.period === period && !editor.item;
   const editingItem = (item: StudyPlanItem) => editor?.item?.id === item.id;
   const newEditorId = (period: StudyPeriod) => `${editorId}-new-${period}`;
   const itemEditorId = (item: StudyPlanItem) => `${editorId}-edit-${item.id}`;
+  const isCurrentGoal = (item: StudyPlanItem) =>
+    date === today && currentGoal?.type === item.target.type && currentGoal.id === item.target.id;
 
   return <section className="module-card study-plan-page" ref={page} aria-label="按日学习安排">
     <div className="study-plan-heading">
@@ -100,9 +149,15 @@ export default function StudyPlanPage({ date }: { date: string }) {
       </InlineReveal>;
     }} describe={(item) => {
       const source = sources.byKey.get(planTargetKey(item.target));
+      const linked = item.target.type === 'task' && Boolean(dayLog?.taskIds?.includes(item.target.id));
+      const statusParts = [
+        !source ? '原条目已移除' : source.completed ? '任务已完成' : undefined,
+        linked ? '已关联日志' : undefined,
+      ].filter(Boolean);
       return {
         label: date < today ? item.target.label : source?.target.label ?? item.target.label,
-        status: !source ? '原条目已移除' : source.completed ? '任务已完成' : undefined,
+        status: statusParts.length ? statusParts.join(' · ') : undefined,
+        goalLabel: isCurrentGoal(item) ? (item.target.type === 'task' ? '当前目标' : '练习参考') : undefined,
       };
     }} itemTitle={(item, label) =>
       <button type="button" className="study-plan-item-title" disabled={Boolean(error)}
@@ -118,9 +173,30 @@ export default function StudyPlanPage({ date }: { date: string }) {
       </InlineReveal>;
     }} actions={(item, label) => {
       const source = sources.byKey.get(planTargetKey(item.target));
-      return <StudyPlanMenu label={label} sourceHref={source?.href} disabled={Boolean(error)}
-          onEdit={(trigger) => openEditor({ period: item.period, item, trigger })}
-          onRemove={(trigger) => setRemoving({ item, label, trigger })} />;
+      const goalActive = isCurrentGoal(item);
+      const toggles: StudyPlanQuickToggle[] = [];
+      if (item.target.type === 'task' && source) {
+        const linked = Boolean(dayLog?.taskIds?.includes(item.target.id));
+        toggles.push({
+          label: '关联当日日志',
+          checked: linked,
+          disabled: !dayLog,
+          hint: !dayLog ? '暂无日志' : undefined,
+          onToggle: () => toggleLogLink(item),
+        });
+      }
+      if (date === today && source && (!source.completed || goalActive)) {
+        toggles.push({
+          label: item.target.type === 'task' ? '设为目标' : '用作练习参考',
+          checked: goalActive,
+          disabled: running,
+          hint: running ? '计时中' : undefined,
+          onToggle: () => toggleGoal(item, source.target.label),
+        });
+      }
+      return <StudyPlanMenu label={label} sourceHref={source?.href} disabled={Boolean(error)} toggles={toggles}
+        onEdit={(trigger) => openEditor({ period: item.period, item, trigger })}
+        onRemove={(trigger) => setRemoving({ item, label, trigger })} />;
     }} />
     {removing && <WorkspaceDialog title="移除学习安排" action="移除安排" destructive
       onClose={() => {

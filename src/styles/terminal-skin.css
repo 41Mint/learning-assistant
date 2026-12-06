@@ -98,7 +98,7 @@
 :root[data-skin="terminal"] :is(.app-nav-item, .app-growth-links a, .app-navigation .open-resource-search, .app-navigation-toggle, .app-drawer-close) {
   border-radius: var(--skin-radius);
 }
-:root[data-skin="terminal"] :is(.app-nav-item[aria-current="page"], .app-nav-item[data-active], .app-growth-links a[aria-current="page"]) {
+:root[data-skin="terminal"] :is(.app-nav-item[aria-current="page"], .app-growth-links a[aria-current="page"]) {
   color: var(--app-accent-text);
   box-shadow: inset 3px 0 0 var(--app-accent);
 }

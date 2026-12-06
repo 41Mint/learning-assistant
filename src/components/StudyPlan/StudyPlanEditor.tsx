@@ -51,11 +51,11 @@ export default function StudyPlanEditor({ open, initialDate, initialPeriod, item
     && planTargetKey(candidate.target) === planTargetKey(target));
   const valid = open && Boolean(source && isCalendarDate(fields.date) && !duplicate && !storageError);
   const hasAvailableSource = Boolean(selected || (!original && creating));
-  const showLogOption = kind === 'task' && (hasAvailableSource || Boolean(logLink));
+  const showLogOption = !original && kind === 'task' && (hasAvailableSource || Boolean(logLink));
   const linkAlreadyExists = Boolean(log && target && log.taskIds?.includes(target.id));
   const canLink = Boolean(log && hasAvailableSource);
   const today = fields.date === getTodayDate();
-  const canSetGoal = today && hasAvailableSource && !selected?.completed;
+  const canSetGoal = !original && today && hasAvailableSource && !selected?.completed;
   const title = original ? '编辑学习安排' : '添加学习安排';
   const change = (next: Partial<StudyPlanFields>) => setFields((current) => ({ ...current, ...next }));
   const changeSource = (nextKind: StudyPlanTarget['type'], nextCreating: boolean) => {
@@ -71,7 +71,7 @@ export default function StudyPlanEditor({ open, initialDate, initialPeriod, item
     setError('');
     try {
       const setGoal = canSetGoal && assignGoal;
-      const details = { fields, logLink, setGoal };
+      const details = { fields, logLink: original ? undefined : logLink, setGoal };
       const saved = saveItem(original ? { ...details, item: original } : { ...details, source });
       onClose(saved, setGoal);
     } catch (problem) {

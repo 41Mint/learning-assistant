@@ -279,7 +279,8 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 }
 .app-navigation svg { flex: none; }
 .app-nav-item:hover, .app-growth-links a:hover, .app-navigation .open-resource-search:hover, .app-drawer-close:hover { background: var(--app-bg); color: var(--app-text); }
-.app-nav-item[aria-current="page"], .app-nav-item[data-active], .app-growth-links a[aria-current="page"] { color: var(--app-accent); background: var(--app-active); }
+.app-nav-item[aria-current="page"], .app-growth-links a[aria-current="page"] { color: var(--app-accent); background: var(--app-active); }
+.app-nav-item[data-active]:not([aria-current="page"]) { color: var(--app-text); }
 .app-nav-label { white-space: nowrap; }
 .app-growth-links { display: grid; gap: 2px; margin: 4px 0 5px 4px; padding-inline-start: 4px; border-inline-start: 1px solid var(--app-border); }
 .app-growth-links a { min-height: 35px; font-size: 13px; }
@@ -1038,7 +1039,7 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .growth-topic-description { white-space: pre-wrap; }
 .growth-topic-references { margin-top: 10px; }
 .growth-topic-references > div { display: grid; gap: 6px; padding: 8px; max-height: 140px; overflow: auto; }
-.growth-topic-references label { display: flex; align-items: baseline; gap: 8px; }
+.growth-topic-references label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .growth-task-list { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--app-border); }
 .growth-task-list > .growth-heading { align-items: center; }
 .growth-task-list small { margin-inline-start: 6px; color: var(--app-muted); }
@@ -1073,7 +1074,7 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 }
 .growth-muted { color: var(--app-muted); font-size: 13px; }
 .growth-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
-.growth-workspace select, .growth-field input, .growth-field textarea, .growth-field select {
+.growth-workspace select, .growth-field input:not([type="checkbox"]), .growth-field textarea, .growth-field select {
   border: 1px solid var(--app-border); border-radius: 6px; padding: 6px 10px;
   background: var(--app-surface); color: var(--app-text);
 }
@@ -1083,7 +1084,7 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .growth-field textarea { resize: vertical; }
 .growth-domains { display: grid; gap: 10px; min-width: 0; margin: 6px 0; border: 1px solid var(--app-border); border-radius: 6px; }
 .growth-domain-choices { display: flex; gap: 8px 16px; flex-wrap: wrap; }
-.growth-domain-choices label { display: flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 100%; cursor: pointer; }
+.growth-domain-choices label { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: 14px; cursor: pointer; }
 .growth-domain-choices label span { overflow-wrap: anywhere; }
 .growth-custom-domain { display: flex; align-items: end; gap: 6px; }
 .growth-custom-domain label { flex: 1; display: grid; gap: 4px; min-width: 0; color: var(--app-muted); font-size: 13px; }
@@ -1137,7 +1138,7 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .code-form fieldset { border: 1px solid var(--app-border); border-radius: 8px; min-width: 0; padding: 12px; }
 .code-form legend { font-weight: 600; }
 .code-form label { display: grid; gap: 4px; min-width: 0; margin: 8px 0; font-size: 14px; }
-.code-form input, .code-form select, .code-form textarea {
+.code-form input:not([type="checkbox"]), .code-form select, .code-form textarea {
   min-width: 0; max-width: 100%; width: 100%; padding: 7px 9px;
   background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border); border-radius: 6px;
 }
@@ -1201,6 +1202,52 @@ textarea.markdown-editor-view, .markdown-source-highlight {
     select option:is(:checked, :enabled:hover, :focus-visible) { background: var(--app-active); color: var(--app-accent-text); }
     select option:checked { font-weight: 650; }
     select option::checkmark { order: 1; margin-inline-start: auto; }
+  }
+}
+@media (forced-colors: none) {
+  :where(input[type="checkbox"]) { margin: 0; }
+  input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1.5px solid color-mix(in srgb, var(--app-muted) 62%, var(--app-border));
+    border-radius: var(--skin-radius, 4px);
+    background: var(--app-surface);
+    color: var(--skin-on-accent, #ffffff);
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  }
+  input[type="checkbox"]::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' d='M2 6.2 4.8 9 10 3'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' d='M2 6.2 4.8 9 10 3'/%3E%3C/svg%3E") center / contain no-repeat;
+    opacity: 0;
+    transform: scale(0.7);
+    transition: opacity 120ms ease, transform 120ms var(--app-motion-ease);
+  }
+  input[type="checkbox"]:hover:not(:disabled) {
+    border-color: var(--app-accent);
+  }
+  input[type="checkbox"]:checked {
+    background: var(--app-accent);
+    border-color: var(--app-accent);
+  }
+  input[type="checkbox"]:checked::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+  input[type="checkbox"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 }
 .assistant-launcher {
@@ -1284,7 +1331,7 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .assistant-guide > button > span { color: var(--app-muted); font-size: 13px; }
 .assistant-code-picker > button { justify-self: start; }
 .assistant-code-picker label { display: grid; gap: 4px; min-width: 0; }
-.assistant-code-picker :is(select, input) { width: 100%; min-width: 0; padding: 6px; border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-bg); color: var(--app-text); }
+.assistant-code-picker :is(select, input:not([type="checkbox"])) { width: 100%; min-width: 0; padding: 6px; border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-bg); color: var(--app-text); }
 .assistant-code-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .assistant-code-picker pre { margin: 0; padding: 8px; max-height: 130px; overflow: auto; background: var(--app-bg); }
 .assistant-prompts { display: flex; gap: 6px; min-width: 0; overflow-x: auto; overscroll-behavior-inline: contain; padding: 4px; scrollbar-width: thin; }
@@ -1471,7 +1518,7 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .relation-original-note { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--app-muted); font-size: 13px; }
 .relation-original-note strong { display: block; margin-bottom: 3px; }
 .relation-form label { display: grid; gap: 4px; margin: 8px 0; font-size: 13px; }
-.relation-form input, .relation-form textarea {
+.relation-form input:not([type="checkbox"]), .relation-form textarea {
   width: 100%; border: 1px solid var(--app-border); border-radius: 6px; padding: 7px 8px; background: var(--app-surface); color: var(--app-text);
 }
 .relation-form textarea { resize: vertical; }
@@ -1682,6 +1729,7 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .dev-tools-row .note-button.secondary:focus-visible { outline-color: var(--app-accent); }
 @media (forced-colors: none) {
   .workspace-button:focus-visible { outline: none; box-shadow: none; }
+  input[type="checkbox"]:focus-visible { outline: 1px solid var(--app-accent); outline-offset: 2px; box-shadow: 0 0 0 3px var(--app-focus-glow); }
 }
 
 /* Apply the shared focus border after component border shorthands. */

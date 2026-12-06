@@ -3,9 +3,10 @@ import { STUDY_PERIODS, STUDY_PRIORITIES } from '../../utils/studyPlan';
 import type { StudyPeriod, StudyPlanItem } from '../../utils/studyPlan';
 import type useStudyPlanDrag from './useStudyPlanDrag';
 
-interface PlanItemDetails {
+export interface PlanItemDetails {
   label: string;
   status?: string;
+  goalLabel?: string;
 }
 
 function priorityIndex(item: StudyPlanItem) {
@@ -28,7 +29,10 @@ export default function StudyPlanPeriods({ items, describe, periodActions, perio
       if (!periodActions && !planned.length) return null;
       return <section className="study-plan-period" aria-label={label} key={id} {...drag?.periodProps(id)}>
         <div className="study-plan-period-heading">
-          <h3>{label}</h3>
+          <div className="study-plan-period-title">
+            <h3>{label}</h3>
+            {planned.length > 0 && <span className="study-plan-period-count" aria-hidden="true">{planned.length}</span>}
+          </div>
           {periodActions?.(id, label)}
         </div>
         {periodEditor?.(id)}
@@ -45,6 +49,7 @@ export default function StudyPlanPeriods({ items, describe, periodActions, perio
                   <div className="study-plan-item-meta">
                     <small className="study-plan-muted">{kind}{detail.status && ` · ${detail.status}`}</small>
                     <small className="study-plan-priority" data-priority={priority.id}>{priority.label}优先级</small>
+                    {detail.goalLabel && <small className="study-plan-goal-badge">{detail.goalLabel}</small>}
                   </div>
                   {item.note && <p className="study-plan-note">{item.note}</p>}
                 </div>
@@ -53,7 +58,7 @@ export default function StudyPlanPeriods({ items, describe, periodActions, perio
               {itemEditor?.(item)}
             </li>;
           })}
-        </ul> : <p className="study-plan-muted">暂无安排</p>}
+        </ul> : <p className="study-plan-muted study-plan-empty">暂无安排</p>}
       </section>;
     })}
   </div>;

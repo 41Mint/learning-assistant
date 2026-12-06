@@ -15,7 +15,7 @@ async function choosePlanItem(period: Locator, name: string, kind: '练习' | '�
   return editor;
 }
 
-test('时段内展开安排，按优先级排列并拖到另一时段，从编辑表单设置学习目标', async ({ page }) => {
+test('时段内展开安排，按优先级排列并拖到另一时段，可从新建表单或菜单设置学习目标', async ({ page }) => {
   await page.goto(DEMO + '#today');
   const today = page.getByRole('region', { name: '今日学习', exact: true });
   await today.getByRole('button', { name: '清除当前目标' }).click();
@@ -89,24 +89,28 @@ test('时段内展开安排，按优先级排列并拖到另一时段，从编�
   await navLink.click();
   const editExercise = evening.getByRole('button', { name: `编辑安排 · ${EXERCISE}` });
   await editExercise.click();
-  const useExercise = editor.getByRole('checkbox', { name: '用作练习参考' });
+  await expect(editor.getByRole('checkbox', { name: '用作练习参考' })).toHaveCount(0);
+  await editor.getByRole('button', { name: '取消', exact: true }).click();
+  const eveningMenuTrigger = evening.getByRole('button', { name: `安排操作 · ${EXERCISE}` });
+  await eveningMenuTrigger.click();
+  const eveningMenu = page.getByRole('menu', { name: '安排操作' });
+  const useExercise = eveningMenu.getByRole('menuitemcheckbox', { name: /用作练习参考/ });
   await expect(useExercise).toBeDisabled();
+  await expect(useExercise).toContainText('计时中');
+  await page.keyboard.press('Escape');
   await backToToday.click();
   await today.getByRole('button', { name: '⏸️ 暂停', exact: true }).click();
   await navLink.click();
-  await editExercise.click();
-  const previousGoal = await page.evaluate((key) => localStorage.getItem(key), goalKey);
-  await useExercise.check();
-  await expect(page).toHaveURL(/#study-plan$/);
-  await expect(editor).toBeVisible();
-  await editor.getByRole('button', { name: '取消', exact: true }).click();
-  expect(await page.evaluate((key) => localStorage.getItem(key), goalKey)).toBe(previousGoal);
-  await editExercise.click();
-  await expect(useExercise).not.toBeChecked();
-  await useExercise.check();
-  await editor.getByRole('button', { name: '保存安排' }).click();
+  await eveningMenuTrigger.click();
+  await expect(useExercise).toBeEnabled();
+  await expect(useExercise).toHaveAttribute('aria-checked', 'false');
+  await useExercise.click();
   await expect(page).toHaveURL(/#study-plan$/);
   await expect(plan.getByRole('status')).toContainText('已用作练习参考');
+  await expect(evening).toContainText('练习参考');
+  await eveningMenuTrigger.click();
+  await expect(useExercise).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
   await backToToday.click();
   await expect(today.locator('.timer-goal')).toContainText(EXERCISE);
   await expect(today.locator('.timer-goal')).toContainText('练习参考');
@@ -290,6 +294,19 @@ test('任务安排可关联日志，练习安排只保存卡片，写入失败�
   const editor = afternoon.getByRole('form', { name: '编辑学习安排' });
   await expect(editor.getByRole('checkbox', { name: '关联当日日志' })).toHaveCount(0);
   await editor.getByRole('button', { name: '取消', exact: true }).click();
+
+  const taskMenuTrigger = morning.getByRole('button', { name: `安排操作 · ${taskName}` });
+  await taskMenuTrigger.click();
+  const taskMenu = page.getByRole('menu', { name: '安排操作' });
+  const linkLogItem = taskMenu.getByRole('menuitemcheckbox', { name: /关联当日日志/ });
+  await expect(linkLogItem).toHaveAttribute('aria-checked', 'true');
+  await linkLogItem.click();
+  await expect(plan.getByRole('status')).toContainText('已取消关联当日日志');
+  await taskMenuTrigger.click();
+  await expect(linkLogItem).toHaveAttribute('aria-checked', 'false');
+  await linkLogItem.click();
+  await expect(plan.getByRole('status')).toContainText('已关联当日日志');
+  await expect(morning).toContainText('已关联日志');
 
   await plan.getByRole('link', { name: '返回今日学习', exact: true }).click();
   await expect(page.getByRole('region', { name: '关联任务', exact: true }).getByRole('link', { name: taskName })).toBeVisible();

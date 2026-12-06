@@ -1,9 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
-export default function StudyPlanMenu({ label, sourceHref, disabled, onEdit, onRemove }: {
+export interface StudyPlanQuickToggle {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  hint?: string;
+  onToggle: () => void;
+}
+
+export default function StudyPlanMenu({ label, sourceHref, disabled, toggles = [], onEdit, onRemove }: {
   label: string;
   sourceHref?: string;
   disabled: boolean;
+  toggles?: StudyPlanQuickToggle[];
   onEdit: (trigger: HTMLButtonElement) => void;
   onRemove: (trigger: HTMLButtonElement) => void;
 }) {
@@ -45,7 +54,7 @@ export default function StudyPlanMenu({ label, sourceHref, disabled, onEdit, onR
     panel.querySelector<HTMLElement>('button:enabled, a')?.focus({ preventScroll: true });
   };
   return <>
-    <button ref={trigger} type="button" className="workspace-icon-button" aria-haspopup="menu"
+    <button ref={trigger} type="button" className="workspace-icon-button study-plan-menu-trigger" aria-haspopup="menu"
       aria-label={`安排操作 · ${label}`} title="安排操作" aria-expanded={open} aria-controls={menuId}
       onClick={(event) => toggle(event.currentTarget)}>⋯</button>
     <div id={menuId} ref={menu} popover="auto" role="menu" aria-label="安排操作" className="workspace-context-menu study-plan-menu"
@@ -66,6 +75,20 @@ export default function StudyPlanMenu({ label, sourceHref, disabled, onEdit, onR
       }}>
       <button type="button" role="menuitem" disabled={disabled} onClick={() => { close(); if (trigger.current) onEdit(trigger.current); }}>编辑安排</button>
       {sourceHref && <a role="menuitem" href={sourceHref} onClick={close}>查看原条目</a>}
+      {toggles.length > 0 && <>
+        <hr className="study-plan-menu-divider" aria-hidden="true" />
+        {toggles.map((action) => (
+          <button key={action.label} type="button" role="menuitemcheckbox" className="study-plan-menu-check-item"
+            aria-checked={action.checked} disabled={disabled || action.disabled} title={action.hint}
+            onClick={() => { close(); action.onToggle(); }}>
+            <span>{action.label}</span>
+            {action.hint
+              ? <small className="study-plan-menu-hint">{action.hint}</small>
+              : action.checked && <span className="study-plan-menu-check" aria-hidden="true">✓</span>}
+          </button>
+        ))}
+      </>}
+      <hr className="study-plan-menu-divider" aria-hidden="true" />
       <button type="button" role="menuitem" data-danger disabled={disabled}
         onClick={() => { close(); if (trigger.current) onRemove(trigger.current); }}>移除安排</button>
     </div>
