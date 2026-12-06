@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { TrashedKnowledgeEntry, TrashedStudyLog } from '../../types';
 import type { TrashedCodeVersion } from '../../types/projectCode';
 import { useKnowledgeStore } from '../../store/knowledgeStore';
@@ -9,6 +9,7 @@ import { RECYCLE_CATEGORIES, recycleBinHref, useWorkspaceStore } from '../../sto
 import { logLabel } from '../../utils/growth';
 import { entryNames } from '../../utils/knowledge';
 import { codeVersionHref, codeVersionSource } from '../../utils/projectCode';
+import DatePicker from '../common/DatePicker';
 import SegmentedControl from '../common/SegmentedControl';
 import WorkspaceDialog from '../common/WorkspaceDialog';
 
@@ -19,6 +20,7 @@ const restoreLabels = { log: '恢复日志', entry: '恢复词条', code: '恢�
 const titleFor = (row: TrashItem) => row.kind === 'log' ? logLabel(row.item) : row.kind === 'entry' ? row.item.title : row.item.path;
 
 export default function RecycleBin() {
+  const restoreDateId = useId();
   const { logs, trashedLogs, restoreLog, error: logError } = useStudyLogStore();
   const { entries, trash, loadKnowledge, restoreEntry, error: entryError } = useKnowledgeStore();
   const { data: code, isLoaded: codeLoaded, restoreVersion, error: codeError } = useProjectCodeStore();
@@ -96,7 +98,10 @@ export default function RecycleBin() {
       }}>
       {hasDateConflict ? <>
         <p>{candidateLog.date} 已有学习日志。请选择一个空日期来恢复这篇日志。</p>
-        <label className="growth-field">恢复到日期 <input type="date" value={newDate} onChange={(event) => setNewDate(event.target.value)} required /></label>
+        <div className="growth-field">
+          <label htmlFor={restoreDateId}>恢复到日期</label>
+          <DatePicker id={restoreDateId} value={newDate} onChange={setNewDate} required />
+        </div>
         {dateTaken && <p role="status">该日期已有学习日志。</p>}
       </> : <p>将这篇学习日志恢复到 {candidateLog.date}？</p>}
     </WorkspaceDialog>}

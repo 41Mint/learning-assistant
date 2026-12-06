@@ -126,6 +126,16 @@ test('窄屏跨日改期保留原安排、备注和优先级，可从历史回�
   await page.getByRole('group', { name: '今日学习子页' }).getByRole('link', { name: '学习安排' }).click();
   const plan = page.getByRole('region', { name: '按日学习安排' });
   await plan.getByLabel('安排日期').fill(originalDate);
+  await plan.getByRole('button', { name: '前一天', exact: true }).click();
+  await expect(plan.getByLabel('安排日期')).toHaveValue('2024-02-28');
+  await plan.getByRole('button', { name: '后一天', exact: true }).click();
+  await expect(plan.getByLabel('安排日期')).toHaveValue(originalDate);
+  await plan.getByRole('button', { name: '打开日历', exact: true }).click();
+  const calendar = page.getByRole('dialog', { name: '选择日期' });
+  await expect(calendar).toContainText('2024 年 2 月');
+  await calendar.getByRole('button', { name: '2024-02-29', exact: true }).click();
+  await expect(calendar).toBeHidden();
+  await expect(plan.getByLabel('安排日期')).toHaveValue(originalDate);
   const afternoon = plan.getByRole('region', { name: '下午' });
   const exercise = await choosePlanItem(afternoon, EXERCISE);
   await exercise.getByLabel('备注（可选）').fill(note);

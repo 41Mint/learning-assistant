@@ -76,6 +76,12 @@ export function isCalendarDate(value: unknown): value is string {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+export function shiftCalendarDate(dateStr: string, deltaDays: number): string {
+  if (!isCalendarDate(dateStr)) return getTodayDate();
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return formatDate(new Date(year, month - 1, day + deltaDays));
+}
+
 // 计算两个日期之间的天数差
 export function daysBetween(date1: string, date2: string): number {
   const d1 = new Date(date1);

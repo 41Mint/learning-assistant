@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useId, useMemo, useRef } from 'react';
 import { useStudyLogStore } from '../../store/studyLogStore';
 import { useStudyPlanStore } from '../../store/studyPlanStore';
-import { getTodayDate } from '../../utils/storage';
+import { getTodayDate, isCalendarDate } from '../../utils/storage';
 import LogSections from '../StudyLog/LogSections';
 import { createTodayLogDraft } from '../../utils/studyLogs';
+import DatePicker from '../common/DatePicker';
 import HighlightedText from '../common/HighlightedText';
 import { useScrollToSearchMatch } from '../common/useScrollToSearchMatch';
 import KnowledgeLinks from '../Knowledge/KnowledgeLinks';
@@ -35,7 +36,9 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
   const { logs, loadLogs, getLogByDate, changeTag, renameTag } = useStudyLogStore();
   const { historyDate: selectedDate, openLog, search: searchLocation } = useWorkspaceStore();
   const plans = useStudyPlanStore((state) => state.items);
+  const datePickerId = useId();
   const plannedDates = useMemo(() => new Set(plans.map(({ date }) => date)), [plans]);
+  const markedDates = useMemo(() => new Set([...logs.map(({ date }) => date), ...plannedDates]), [logs, plannedDates]);
   const selectedPlan = plans.filter(({ date }) => date === selectedDate);
   const [calendarView, setCalendarView] = useState(() => ({ date: selectedDate, month: new Date(`${selectedDate}T12:00:00`) }));
   const currentMonth = useMemo(() => calendarView.date === selectedDate ? calendarView.month : new Date(`${selectedDate}T12:00:00`), [calendarView, selectedDate]);
@@ -158,7 +161,12 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
     <div className="module-card history-card" hidden={Boolean(draft)}>
       <h2>学习历史</h2>
 
-      <label className="history-date-picker">定位学习日期 <input className="workspace-input" aria-label="定位学习日期" type="date" value={selectedDate ?? ''} onChange={(event) => { if (event.target.value) selectDate(event.target.value); }} /></label>
+      <div className="history-date-picker">
+        <label htmlFor={datePickerId}>定位学习日期</label>
+        <DatePicker id={datePickerId} className="history-date-picker-control" ariaLabel="定位学习日期"
+          value={selectedDate ?? ''} markedDates={markedDates}
+          onChange={(next) => { if (isCalendarDate(next)) selectDate(next); }} />
+      </div>
 
       <div className="history-calendar-nav" role="group" aria-label="切换月份">
         <button type="button" className="workspace-button" onClick={goToPrevMonth}>← 上月</button>

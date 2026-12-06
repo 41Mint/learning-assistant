@@ -27,6 +27,7 @@ export default function StudyPlanPeriods({ items, describe, periodActions, perio
     {STUDY_PERIODS.map(({ id, label }) => {
       const planned = items.filter(({ period }) => period === id).sort((first, second) => priorityIndex(first) - priorityIndex(second));
       if (!periodActions && !planned.length) return null;
+      const isDropTarget = drag?.dropTarget === id;
       return <section className="study-plan-period" aria-label={label} key={id} {...drag?.periodProps(id)}>
         <div className="study-plan-period-heading">
           <div className="study-plan-period-title">
@@ -41,24 +42,28 @@ export default function StudyPlanPeriods({ items, describe, periodActions, perio
             const detail = describe?.(item) ?? { label: item.target.label };
             const kind = item.target.type === 'task' ? '任务' : '练习';
             const priority = STUDY_PRIORITIES[priorityIndex(item)];
-            return <li key={item.id} className="study-plan-item" data-plan-item={item.id} {...drag?.rowProps(item)}>
-              <div className="study-plan-item-row">
-                {drag && <span aria-hidden="true" className="study-plan-drag-handle" title={drag.enabled ? '拖动调整时段' : undefined}>⠿</span>}
-                <div className="study-plan-item-description">
-                  {itemTitle?.(item, detail.label) ?? <span>{detail.label}</span>}
-                  <div className="study-plan-item-meta">
-                    <small className="study-plan-muted">{kind}{detail.status && ` · ${detail.status}`}</small>
-                    <small className="study-plan-priority" data-priority={priority.id}>{priority.label}优先级</small>
-                    {detail.goalLabel && <small className="study-plan-goal-badge">{detail.goalLabel}</small>}
+            return <li key={item.id} className="study-plan-item-slot" data-plan-item={item.id}
+              data-dragging={drag?.draggingId === item.id || undefined}>
+              <div className="study-plan-item" {...drag?.rowProps(item)}>
+                <div className="study-plan-item-row">
+                  {drag && <span aria-hidden="true" className="study-plan-drag-handle" title={drag.enabled ? '拖动调整时段' : undefined}>⠿</span>}
+                  <div className="study-plan-item-description">
+                    {itemTitle?.(item, detail.label) ?? <span>{detail.label}</span>}
+                    <div className="study-plan-item-meta">
+                      <small className="study-plan-muted">{kind}{detail.status && ` · ${detail.status}`}</small>
+                      <small className="study-plan-priority" data-priority={priority.id}>{priority.label}优先级</small>
+                      {detail.goalLabel && <small className="study-plan-goal-badge">{detail.goalLabel}</small>}
+                    </div>
+                    {item.note && <p className="study-plan-note">{item.note}</p>}
                   </div>
-                  {item.note && <p className="study-plan-note">{item.note}</p>}
+                  {actions && <div className="study-plan-item-actions">{actions(item, detail.label)}</div>}
                 </div>
-                {actions && <div className="study-plan-item-actions">{actions(item, detail.label)}</div>}
+                {itemEditor?.(item)}
               </div>
-              {itemEditor?.(item)}
             </li>;
           })}
-        </ul> : <p className="study-plan-muted study-plan-empty">暂无安排</p>}
+        </ul> : !isDropTarget && <p className="study-plan-muted study-plan-empty">暂无安排</p>}
+        {isDropTarget && <div className="study-plan-drop-hint" aria-hidden="true">松开移至{label}</div>}
       </section>;
     })}
   </div>;

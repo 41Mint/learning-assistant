@@ -1,12 +1,13 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { useCurrentGoalStore } from '../../store/currentGoalStore';
 import { usePomodoroStore } from '../../store/pomodoroStore';
 import { useStudyLogStore } from '../../store/studyLogStore';
 import { useStudyPlanStore } from '../../store/studyPlanStore';
 import { studyPlanHref } from '../../store/workspaceStore';
-import { getTodayDate, isCalendarDate } from '../../utils/storage';
+import { getTodayDate, isCalendarDate, shiftCalendarDate } from '../../utils/storage';
 import { planTargetKey, STUDY_PERIODS } from '../../utils/studyPlan';
 import type { StudyPeriod, StudyPlanItem } from '../../utils/studyPlan';
+import DatePicker from '../common/DatePicker';
 import InlineReveal from '../common/InlineReveal';
 import WorkspaceDialog from '../common/WorkspaceDialog';
 import StudyPlanEditor from './StudyPlanEditor';
@@ -37,9 +38,11 @@ export default function StudyPlanPage({ date }: { date: string }) {
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const editorId = useId();
+  const dateFieldId = useId();
   const page = useRef<HTMLElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
   const planned = items.filter((item) => item.date === date);
+  const plannedDates = useMemo(() => new Set(items.map((item) => item.date)), [items]);
   const today = getTodayDate();
   const drag = useStudyPlanDrag(!error && !editor && !removing, (item, period) => {
     setNotice('');
@@ -47,8 +50,10 @@ export default function StudyPlanPage({ date }: { date: string }) {
     try {
       moveItem(item, period);
       setNotice(`已移到${STUDY_PERIODS.find(({ id }) => id === period)?.label}。`);
+      return true;
     } catch (problem) {
       setActionError(problem instanceof Error ? problem.message : '无法移动这项安排，请重试。');
+      return false;
     }
   });
 
@@ -123,11 +128,17 @@ export default function StudyPlanPage({ date }: { date: string }) {
 
   return <section className="module-card study-plan-page" ref={page} aria-label="按日学习安排">
     <div className="study-plan-heading">
-      <label className="study-plan-field">安排日期
-        <input ref={dateInput} className="workspace-input" type="date" value={date} onChange={(event) => {
-          if (isCalendarDate(event.target.value)) window.location.assign(studyPlanHref(event.target.value));
-        }} />
-      </label>
+      <div className="study-plan-field">
+        <label htmlFor={dateFieldId}>安排日期</label>
+        <div className="study-plan-date-nav">
+          <button type="button" className="workspace-icon-button" aria-label="前一天" title="前一天"
+            onClick={() => window.location.assign(studyPlanHref(shiftCalendarDate(date, -1)))}>‹</button>
+          <DatePicker id={dateFieldId} onInputRef={(node) => { dateInput.current = node; }} value={date} markedDates={plannedDates}
+            onChange={(next) => { if (isCalendarDate(next)) window.location.assign(studyPlanHref(next)); }} />
+          <button type="button" className="workspace-icon-button" aria-label="后一天" title="后一天"
+            onClick={() => window.location.assign(studyPlanHref(shiftCalendarDate(date, 1)))}>›</button>
+        </div>
+      </div>
       <div className="study-plan-actions">
         {date !== today && <a className="workspace-button" href={studyPlanHref(today)}>今天</a>}
         <a className="workspace-button" href={date === today ? '#today' : `#history/${date}`}>{date === today ? '返回今日学习' : '查看当天回顾'}</a>

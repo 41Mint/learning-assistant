@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useStudyLogStore } from '../../store/studyLogStore';
 import { getTodayDate } from '../../utils/storage';
 import { prepareMarkdownImport } from '../../utils/markdownImport';
 import type { PreparedImport } from '../../utils/markdownImport';
 import { saveWithImages } from '../../utils/imageStorage';
+import DatePicker from '../common/DatePicker';
 import MarkdownContent from '../common/MarkdownContent';
 
 export default function MarkdownImport({ initialDate, onClose, onImported }: {
@@ -12,6 +13,7 @@ export default function MarkdownImport({ initialDate, onClose, onImported }: {
   onImported: (date: string, imageCount: number) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const dateInputId = useId();
   const [date, setDate] = useState(() => initialDate ?? getTodayDate());
   const [document, setDocument] = useState<File | null>(null);
   const [files, setFiles] = useState<File[]>([]);
@@ -66,7 +68,10 @@ export default function MarkdownImport({ initialDate, onClose, onImported }: {
       <h2>导入图文学习记录</h2>
       <fieldset disabled={busy}>
         <div className="import-fields">
-          <label>学习日期<input autoFocus className="workspace-input" aria-label="导入学习日期" type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></label>
+          <div className="import-field">
+            <label htmlFor={dateInputId}>学习日期</label>
+            <DatePicker id={dateInputId} autoFocus ariaLabel="导入学习日期" value={date} onChange={setDate} required />
+          </div>
           <label>Markdown 文件<input className="workspace-input" aria-label="Markdown 文件" type="file" accept=".md,.markdown,text/markdown" onChange={(event) => { setDocument(event.target.files?.[0] ?? null); setPrepared(null); setMessage(''); }} /></label>
           <label>配套图片（可多选）<input className="workspace-input" aria-label="配套图片" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" onChange={(event) => { setFiles(Array.from(event.target.files ?? [])); setPrepared(null); setMessage(''); }} /></label>
         </div>

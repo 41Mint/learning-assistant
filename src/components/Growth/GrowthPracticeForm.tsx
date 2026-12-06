@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useGrowthStore } from '../../store/growthStore';
 import { useKnowledgeStore } from '../../store/knowledgeStore';
 import { useProjectCodeStore } from '../../store/projectCodeStore';
@@ -9,6 +9,7 @@ import { withGrowthDomain } from '../../utils/growthDomains';
 import { codeVersionLabel, practiceCodeIds } from '../../utils/projectCode';
 import { codeSearchFields, entrySearchFields, logSearchFields } from '../../utils/resourceSearch';
 import { generateId, getTodayDate } from '../../utils/storage';
+import DatePicker from '../common/DatePicker';
 import FocusEditor from '../common/FocusEditor';
 import ReferenceChoices from '../common/ReferenceChoices';
 import GrowthDomainFields from './GrowthDomainFields';
@@ -23,6 +24,7 @@ export interface GrowthDraft {
 }
 
 export default function GrowthPracticeForm({ draft, onClose }: { draft: GrowthDraft; onClose: (savedId?: string) => void }) {
+  const practiceDateId = useId();
   const [title, setTitle] = useState(draft.outcome.title);
   const [domains, setDomains] = useState(draft.outcome.domains);
   const [customDomain, setCustomDomain] = useState('');
@@ -83,9 +85,10 @@ export default function GrowthPracticeForm({ draft, onClose }: { draft: GrowthDr
       {!draft.preset && <label className="growth-field">卡片说明（可选）
         <textarea rows={3} maxLength={1200} value={description} onChange={(event) => setDescription(event.target.value)} />
       </label>}
-      <label className="growth-field">实践日期
-        <input type="date" value={date} max={getTodayDate()} onChange={(event) => setDate(event.target.value)} required />
-      </label>
+      <div className="growth-field">
+        <label htmlFor={practiceDateId}>实践日期</label>
+        <DatePicker id={practiceDateId} value={date} max={getTodayDate()} onChange={setDate} required />
+      </div>
       <label className="growth-field">这次做了什么（可选）
         <textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="例如：跟着教程实现移动，自己调整了速度。" />
       </label>

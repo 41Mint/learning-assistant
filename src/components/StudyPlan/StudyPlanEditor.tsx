@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { usePomodoroStore } from '../../store/pomodoroStore';
 import { useSkillTreeStore } from '../../store/skillTreeStore';
 import { useStudyLogStore } from '../../store/studyLogStore';
@@ -9,6 +9,7 @@ import { withGrowthDomain } from '../../utils/growthDomains';
 import { getTodayDate, isCalendarDate } from '../../utils/storage';
 import { planTargetKey, STUDY_PERIODS, STUDY_PRIORITIES } from '../../utils/studyPlan';
 import type { StudyPeriod, StudyPlanFields, StudyPlanItem, StudyPlanTarget, StudyPriority } from '../../utils/studyPlan';
+import DatePicker from '../common/DatePicker';
 import SearchableSelect from '../common/SearchableSelect';
 import SegmentedControl from '../common/SegmentedControl';
 import GrowthExerciseFields from '../Growth/GrowthExerciseFields';
@@ -24,6 +25,7 @@ export default function StudyPlanEditor({ open, initialDate, initialPeriod, item
   onClose: (saved?: StudyPlanItem, goalSet?: boolean) => void;
 }) {
   const { items, error: storageError, saveItem } = useStudyPlanStore();
+  const dateFieldId = useId();
   const [original] = useState(item);
   const [kind, setKind] = useState<StudyPlanTarget['type']>(original?.target.type ?? 'task');
   const [creating, setCreating] = useState(sources.options.task.length === 0);
@@ -122,14 +124,15 @@ export default function StudyPlanEditor({ open, initialDate, initialPeriod, item
         </div>}
       </>}
       <div className="study-plan-editor-schedule">
-        <label className="study-plan-field">日期
-          <input className="workspace-input" type="date" value={fields.date}
-            onChange={(event) => {
-              change({ date: event.target.value });
+        <div className="study-plan-field">
+          <label htmlFor={dateFieldId}>日期</label>
+          <DatePicker id={dateFieldId} value={fields.date}
+            onChange={(next) => {
+              change({ date: next });
               setLogLink(undefined);
               setAssignGoal(false);
             }} />
-        </label>
+        </div>
         <label className="study-plan-field">时段
           <select className="workspace-input" value={fields.period}
             onChange={(event) => change({ period: event.target.value as StudyPeriod })}>
