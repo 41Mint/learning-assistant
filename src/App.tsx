@@ -176,7 +176,16 @@ function App() {
       onRecordRecommendation={recordRecommendation} editingGrowth={Boolean(growthDraft || exerciseDraft)}>
     <div className="app-shell" data-test-workspace={IS_TEST_WORKSPACE || undefined}>
       <header className="app-header">
-        <a className="app-brand" href="#today" aria-label="游戏开发学习助手首页" title="游戏开发学习助手"><img src="/learning-assistant.svg" alt="" width="28" height="28" /></a>
+        <a className="app-brand" href="#today" aria-label="游戏开发学习助手首页" title="游戏开发学习助手">
+          <span className="app-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.75"
+              strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3.2 19.6 7.6 12 12 4.4 7.6Z" fill="currentColor" fillOpacity="0.26" stroke="none" />
+              <path d="M12 3.2 19.6 7.6v8.8L12 20.8l-7.6-4.4V7.6ZM12 12l7.6-4.4M12 12 4.4 7.6M12 12v8.8" />
+              <circle cx="12" cy="12" r="1.65" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+        </a>
         <WorkspaceNavigation activePage={activePage} activeLabel={pageLabel ?? '页面菜单'} growthView={growthView} />
         <h1>{pageLabel}</h1>
         {(activePage !== 'today' || todayDraft) && <SessionStatus editingToday={Boolean(todayDraft)} inToday={activePage === 'today'} />}

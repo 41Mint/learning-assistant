@@ -155,7 +155,7 @@
   background: color-mix(in srgb, var(--app-bg) 70%, var(--app-surface));
 }
 .study-plan-page .study-plan-item:is(:hover, :focus-within) {
-  border-color: var(--app-border);
+  border-color: color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
 }
 .study-plan-page .study-plan-item > .inline-reveal > div > .study-plan-editor {
   margin-block: 4px 12px;

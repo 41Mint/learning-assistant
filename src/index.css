@@ -267,7 +267,13 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
   display: flex; align-items: center; gap: 14px; padding-inline-end: 16px;
   background: var(--app-surface); border-bottom: 1px solid var(--app-border);
 }
-.app-brand { flex: none; width: var(--app-rail-width); min-height: calc(var(--app-header-height) - 1px); display: grid; place-items: center; }
+.app-brand { flex: none; width: var(--app-rail-width); min-height: calc(var(--app-header-height) - 1px); display: grid; place-items: center; text-decoration: none; }
+.app-brand-mark {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px;
+  background: var(--app-accent); color: var(--skin-on-accent, #ffffff);
+  transition: transform 160ms var(--app-motion-ease), background-color var(--app-motion-duration) ease;
+}
+.app-brand:hover .app-brand-mark { transform: scale(1.04); }
 .app-header h1 { font-size: 16px; margin: 0; font-weight: 700; }
 .app-header .session-status { margin-inline-start: auto; }
 .app-navigation {
@@ -286,7 +292,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .app-nav-label { white-space: nowrap; }
 .app-growth-links { display: grid; gap: 2px; margin: 4px 0 5px 4px; padding-inline-start: 4px; border-inline-start: 1px solid var(--app-border); }
 .app-growth-links a { min-height: 35px; font-size: 13px; }
-.app-growth-links svg { width: 17px; height: 17px; }
+.app-growth-links svg { width: 17px; height: 17px; stroke-width: 1.95; }
 .app-navigation-search { padding-top: 6px; border-top: 1px solid var(--app-border); }
 .app-navigation .open-resource-search { width: 100%; }
 .app-navigation-theme { flex: none; margin-block-start: auto; padding-block-start: 6px; border-block-start: 1px solid var(--app-border); }
@@ -774,7 +780,15 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .knowledge-directory summary { padding: 8px; cursor: pointer; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
 .knowledge-directory details[open] summary { color: var(--app-accent); }
 .knowledge-entry-list { list-style: none; margin: 0; padding: 0 6px 6px; display: grid; gap: 5px; }
-.knowledge-entry-list button { border: 1px solid transparent; border-radius: 8px; background: var(--app-bg); color: var(--app-text); padding: 10px; text-align: left; width: 100%; cursor: pointer; overflow-wrap: anywhere; }
+.knowledge-entry-list button {
+  border: 1px solid transparent; border-radius: 8px; background: var(--app-bg); color: var(--app-text);
+  padding: 10px; text-align: left; width: 100%; cursor: pointer; overflow-wrap: anywhere;
+  transition: border-color var(--app-motion-duration) ease, background-color var(--app-motion-duration) ease;
+}
+.knowledge-entry-list button:is(:hover, :focus-visible):not([aria-current="true"]) {
+  border-color: color-mix(in srgb, var(--app-accent) 42%, var(--app-border));
+  background: color-mix(in srgb, var(--app-active) 35%, var(--app-bg));
+}
 .knowledge-entry-list button[aria-current="true"] { border-color: var(--app-accent); }
 .knowledge-entry-list button:is(:hover, :focus-visible) strong { color: var(--app-accent); }
 .knowledge-entry-list span { display: block; color: var(--app-muted); font-size: 12px; margin-top: 4px; }
@@ -933,6 +947,7 @@ textarea.markdown-editor-view, .markdown-source-highlight {
   position: relative; display: flex; min-width: 0; min-height: 124px; width: 100%;
   border: 1px solid var(--app-border); border-radius: 10px; background: var(--app-surface);
   box-shadow: 3px 3px 0 -1px var(--app-surface), 3px 3px 0 var(--app-border);
+  transition: border-color var(--app-motion-duration) ease;
 }
 .growth-group-stack[data-layers="2"] {
   box-shadow: 3px 3px 0 -1px var(--app-surface), 3px 3px 0 var(--app-border),
@@ -1006,7 +1021,14 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 }
 .growth-summary[data-drop-intent="group"]::after { content: '新建卡组'; }
 .growth-summary[data-drop-intent="move"]::after { content: '移入卡组'; }
-.growth-card.growth-summary { display: flex; flex-direction: column; gap: 6px; background: var(--app-surface); }
+.growth-card.growth-summary {
+  display: flex; flex-direction: column; gap: 6px; background: var(--app-surface);
+  transition: border-color var(--app-motion-duration) ease, box-shadow var(--app-motion-duration) ease;
+}
+.growth-card.growth-summary:is(:hover, :focus-within):not([data-selected]):not([data-drop-intent]):not([data-drag-motion]) {
+  border-color: color-mix(in srgb, var(--app-accent) 48%, var(--app-border));
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--app-accent) 10%, #0f172a14);
+}
 .growth-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .growth-card-heading h3 { font-size: 16px; line-height: 1.4; }
 .growth-card-heading h3 a { color: var(--app-text); text-decoration: none; }
@@ -1077,6 +1099,10 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .topic-task {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 6px 10px;
   background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 8px; padding: 9px 10px;
+  transition: border-color var(--app-motion-duration) ease, background-color var(--app-motion-duration) ease;
+}
+.topic-task:is(:hover, :focus-within):not([data-task-focus]) {
+  border-color: color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
 }
 .topic-task[data-task-focus] { border-color: var(--app-accent); scroll-margin-block-start: calc(var(--app-header-height) + 12px); }
 .topic-task-check { accent-color: var(--app-accent); width: 16px; height: 16px; margin: 8px 0 0; cursor: pointer; }
@@ -1276,9 +1302,10 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 }
 .assistant-launcher {
   position: fixed; right: 20px; bottom: 20px; z-index: 1000000; display: grid; place-items: center; width: 48px; height: 48px;
-  border: 1px solid var(--app-border); border-radius: 50%; background: var(--app-accent); color: white;
-  cursor: grab; box-shadow: 0 4px 12px #0f172a30; touch-action: none; user-select: none;
+  border: 0; border-radius: 50%; background: var(--app-accent); color: var(--skin-on-accent, #ffffff);
+  cursor: grab; box-shadow: 0 4px 14px color-mix(in srgb, var(--app-accent) 28%, #0f172a38); touch-action: none; user-select: none;
 }
+.assistant-icon-terminal { display: none; }
 .assistant-launcher[data-dev] { bottom: 66px; }
 .assistant-launcher[data-dragging] { cursor: grabbing; }
 .assistant-minimized-mark {

@@ -112,7 +112,7 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
           </a>
           {id === 'today' && <div className="app-growth-links" role="group" aria-label="今日学习子页">
             <a href={studyPlanHref()} aria-label="学习安排" aria-current={inStudyPlan ? 'page' : undefined} onClick={follow}>
-              <NavIcon path="M5 5h14v15H5zM5 9h14M9 3v4m6-4v4M8 13h3m2 0h3m-8 4h3" /><span className="app-nav-label">学习安排</span>
+              <NavIcon path="M4.5 6.5A1.5 1.5 0 0 1 6 5h12a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 18 20H6a1.5 1.5 0 0 1-1.5-1.5ZM4.5 9.5h15M8.5 3v3.5m7-3.5v3.5M9 14.8l2 2 4-4" /><span className="app-nav-label">学习安排</span>
             </a>
           </div>}
           {id === 'path' && <div className="app-growth-links" role="group" aria-label="成长记录子页">

@@ -367,9 +367,15 @@ export default function AssistantDock({ activePage, activeLog, onStart, onRecord
         setMenu(undefined);
         launch();
       }}>
-      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M20 11a7 7 0 0 1-7 7H8l-4 3v-7a7 7 0 0 1 7-7h2a7 7 0 0 1 7 4Z" />
-        <path d="m18 2 .8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8L18 2ZM8 12h6m-6 3h4" />
+      <svg className="assistant-icon-classic" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M19.5 11.4a6.6 6.6 0 0 1-6.6 6.6H8.6L4.5 20.5v-5.7a6.6 6.6 0 0 1 6.6-6.6h1.6" />
+        <path d="M17.8 2.8c.35 1.75 1.2 2.6 2.95 2.95-1.75.35-2.6 1.2-2.95 2.95-.35-1.75-1.2-2.6-2.95-2.95 1.75-.35 2.6-1.2 2.95-2.95Z" fill="currentColor" stroke="none" />
+        <path d="M9.2 12.2h4.2M9.2 14.8h2.6" />
+      </svg>
+      <svg className="assistant-icon-terminal" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
+        <path d="M13 6.2H4.5v14.3l4.2-2.8h8.6l2.2-2.2v-3.8" />
+        <path d="m18 2.8 2.7 2.7L18 8.2l-2.7-2.7Z" fill="currentColor" stroke="none" />
+        <path d="M8.4 11.4h4.8M8.4 14.4h3" />
       </svg>
       {minimized && <span className="assistant-minimized-mark" aria-hidden="true">−</span>}
     </button>

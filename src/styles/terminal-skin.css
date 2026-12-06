@@ -94,6 +94,14 @@
 :root[data-skin="terminal"] .app-brand {
   background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--app-text) 7%, transparent) 6px 7px);
 }
+:root[data-skin="terminal"] .app-brand-mark {
+  position: relative; border-radius: 0;
+  background: linear-gradient(135deg, var(--app-accent) calc(100% - 5px), transparent calc(100% - 5px));
+}
+:root[data-skin="terminal"] .app-brand-mark::after {
+  content: ""; position: absolute; top: 0; right: 4px; width: 10px; height: 2px;
+  background: var(--skin-signal); pointer-events: none;
+}
 
 :root[data-skin="terminal"] :is(.app-nav-item, .app-growth-links a, .app-navigation .open-resource-search, .app-navigation-toggle, .app-drawer-close) {
   border-radius: var(--skin-radius);
@@ -190,7 +198,26 @@
 }
 :root[data-skin="terminal"] .calendar-day[aria-pressed="true"] .calendar-marker { background: var(--skin-on-accent); }
 :root[data-skin="terminal"] .search-filters button[aria-pressed="true"]:is(:hover, :focus-visible) { outline-color: var(--skin-on-accent); }
-:root[data-skin="terminal"] .assistant-launcher { border-radius: var(--skin-radius); }
+:root[data-skin="terminal"] .assistant-launcher {
+  --skin-assistant: var(--app-accent);
+  border: 0; border-radius: 0; color: var(--skin-on-accent);
+  background: linear-gradient(135deg, var(--skin-assistant) calc(100% - var(--skin-cut)), transparent calc(100% - var(--skin-cut)));
+  filter: drop-shadow(0 4px 10px #00000045);
+  box-shadow: none;
+}
+:root[data-skin="terminal"] .assistant-launcher::before {
+  content: ""; position: absolute; top: 0; right: 7px; width: 16px; height: 2px;
+  background: var(--skin-signal); pointer-events: none;
+}
+:root[data-skin="terminal"] .assistant-launcher:hover:not([data-dragging]) {
+  --skin-assistant: color-mix(in srgb, var(--app-accent) 84%, var(--app-text));
+}
+:root[data-skin="terminal"] .assistant-launcher:focus-visible {
+  outline: 2px solid var(--skin-on-accent); outline-offset: -4px; box-shadow: none;
+}
+:root[data-skin="terminal"] .assistant-icon-classic { display: none; }
+:root[data-skin="terminal"] .assistant-icon-terminal { display: block; }
+:root[data-skin="terminal"] .assistant-minimized-mark { z-index: 1; border-radius: var(--skin-radius); }
 
 /* ---------- 计时器与数字 ---------- */
 
@@ -224,5 +251,6 @@
 @media (forced-colors: active) {
   :root[data-skin="terminal"] .module-card::before, :root[data-skin="terminal"] .module-card::after,
   :root[data-skin="terminal"] .module-card h2::before, :root[data-skin="terminal"] .app-header::after,
-  :root[data-skin="terminal"] .app-header h1::before { display: none; }
+  :root[data-skin="terminal"] .app-header h1::before, :root[data-skin="terminal"] .app-brand-mark::after,
+  :root[data-skin="terminal"] .assistant-launcher::before { display: none; }
 }
