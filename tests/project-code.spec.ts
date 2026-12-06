@@ -1156,7 +1156,7 @@ test('完整备份带回本地文本、仅链接版本和关联，v4 继续恢�
     delete oldBackup.data.growth.outcomes[0].practices[0].codeVersionIds;
     delete oldBackup.data.knowledge.entries[0].codeVersionIds;
     await select(oldBackup);
-    await expect(restored.getByText(/旧备份不包含项目代码/)).toBeVisible();
+    await expect(restored.getByText(/缺少项目代码/)).toBeVisible();
     await confirmRestore();
     await restored.goto('/#code');
     await expect(restored.getByText(/还没有项目/)).toBeVisible();
