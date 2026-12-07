@@ -4,9 +4,33 @@
 
 ## 界面主题与外观风格
 
-首次打开默认「跟随系统」（随系统深浅色切换经典日间或经典夜间）。桌面侧栏和窄屏抽屉的底部共用同一个「主题」切换入口，点击后在侧栏旁打开可滚动的二级主题面板，提供「跟随系统」及全部可用主题预览卡（当前包含经典日间、经典夜间、终端日间、终端夜间），便于未来继续扩展单色或成对主题。桌面宽屏下（`≥ 1120px`）面板推开主内容区而不遮挡页面，且切换功能页时保持打开，方便边切页边对比主题效果；较窄窗口与手机端自动退化为覆盖面板。手动选择保存在当前浏览器的 `learning-assistant:appearance`（个人工作区与测试工作区共用，并兼容读取旧版 `theme` / `skin` 键）。
+### 四种风格与明暗切换
 
-页面、浮层和组件的明暗变体使用根节点的 `data-theme` 与 `--app-*` 变量，原生控件继承根节点的 `color-scheme`。终端类主题额外在根节点设置 `data-skin="terminal"`，改写 `--app-*` 变量并为外壳、板块、按钮和计时器补充直角、角标与信号条。新组件使用 `--app-*` 变量和共享按钮类即可适配；在强调色上放文字时用 `--skin-on-accent`。顶栏不能加 `backdrop-filter`、`transform` 或 `filter`，否则侧栏固定定位失效。验收时在同一页面往返切换不同主题，检查文字、边框、输入控件、下拉和滚动条，再刷新核对设置是否保留。[全局样式](../src/index.css) · [主题状态](../src/components/common/useAppTheme.ts) · [侧栏导航](../src/components/common/WorkspaceNavigation.tsx) · [终端风格约定](./TERMINAL_SKIN.md) · [风格样式](../src/styles/terminal-skin.css)
+应用支持 **经典（`classic`）**、**终端（`terminal`）**、**引力（`gravity`）**、**墨码（`codex`）** 四种界面风格，每种风格均提供日间与夜间两套配色：
+
+- **经典（默认）**：根节点不设 `data-skin`，由 [全局样式](../src/index.css) 定义基准明暗配色、圆角与视觉层级。
+- **终端（`data-skin="terminal"`）**：工业感硬朗界面，使用小圆角（`--skin-radius: 2px`）、板块角标、橙色信号条（仅装饰）与等宽计时数字。详见 [终端风格约定](./TERMINAL_SKIN.md)。
+- **引力（`data-skin="gravity"`）**：柔和色彩层级与大圆角浮卡、药丸胶囊导航及按钮、Google Blue 强调色，仅在主题预览卡与智能体悬浮按钮处保留克制微光。
+- **墨码（`data-skin="codex"`）**：纯黑白灰无彩色层级、发丝细边框与利落圆角，强调色按钮高对比反白（日间墨黑底白字、夜间柔白底墨字），计时器、统计数字、日期输入与编号刻度使用等宽字体。
+
+首次打开默认「跟随系统 + 经典」。桌面侧栏与窄屏抽屉底部共用同一个「主题」入口，点击在侧栏旁打开可滚动的二级主题面板：面板顶部提供太阳/月亮明暗快切图标，下方提供「跟随系统 / 日间 / 夜间」明暗模式单选组，风格列表只展示当前明暗模式对应的四张预览卡（例如日间模式下展示经典日间、终端日间、引力日间、墨码日间）。桌面宽屏（`≥ 1120px`）下，面板推开主内容区及全屏编辑浮层而不遮挡页面，且切换功能页时保持打开，方便跨页对比；较窄窗口与手机端自动退化为覆盖面板。明暗模式组支持左右方向键切换焦点，风格列表支持上下方向键与 Home/End，Esc 关闭并将焦点还给触发按钮。
+
+外观设置由 [主题状态](../src/components/common/useAppTheme.ts) 统一管理，并在 [index.html](../index.html) 首次绘制前写入根节点的 `data-theme`（`light` / `dark`）与 `data-skin`（经典风格省略）防止闪屏，持久化键与旧配置兼容约定见 [架构说明](./ARCHITECTURE.md)。
+
+### 共享样式与各风格专属样式的边界
+
+样式按「全局共享 → 模块专属 → 风格覆写」三层组织，引入顺序由 [应用入口](../src/main.tsx) 保证：
+
+- **全局共享样式（[src/index.css](../src/index.css)）**：定义基准明暗变量（`--app-*`）、应用壳与导航布局、通用控件（`.workspace-input`、`.workspace-button`、`.note-button`、`.workspace-dialog`、`.workspace-editor-overlay` / `.workspace-editor-sheet` 等）、聚焦与键盘反馈、滚动条以及全局动效变量（`--app-motion-duration`、`--app-motion-ease`）。
+- **模块专属样式（[学习安排](../src/styles/study-plan.css)、[日志小节](../src/styles/log-sections.css)、[日期选择器](../src/styles/date-picker.css)）**：按功能模块维护自身布局、交互状态和模块语义色（如学习安排的高/中/低优先级标签）。基础底色、文字、边框与圆角优先读取 `--app-*` 和 `--skin-radius`，不写死某一风格的固定色值。
+- **风格专属样式（[终端](../src/styles/terminal-skin.css)、[引力](../src/styles/gravity-skin.css)、[墨码](../src/styles/codex-skin.css)）**：在 `index.css` 之后加载，只调整配色、圆角、阴影、字体气质和装饰细节，不改动页面结构、数据流或交互逻辑。所有规则必须以 `:root[data-skin="<id>"]` 为前缀，先在 `:root[data-skin="<id>"][data-theme="light|dark"]` 覆写 `--app-*` 与 `--skin-*` 变量，再按需补充少量容器或控件外观，互不干扰。
+
+跨风格开发与维护约定：
+
+- 新组件和模块样式优先复用 `--app-*` 变量与共享类名；在强调色背景上放文字时一律使用 `var(--skin-on-accent, #ffffff)`，不可写死白色（夜间终端、引力与墨码的强调色均为浅色）。
+- 带圆角的折叠容器（如词条分类目录、可参考的主题、关联资料列表）加 `overflow: hidden`，防止内部悬停底色或边框溢出圆角。
+- 顶栏 `.app-header` 不能加 `backdrop-filter`、`transform` 或 `filter`，否则固定定位的侧栏参照失效。
+- 新增风格时，须同步注册到 [主题状态](../src/components/common/useAppTheme.ts)、[index.html](../index.html) 首次绘制脚本、[应用入口](../src/main.tsx) 与对应的 `src/styles/<skin>-skin.css`。验收时在同一页面往返切换四种风格与明暗模式，检查文字对比度、边框、输入框、下拉框、滚动条与刷新持久化。[侧栏导航](../src/components/common/WorkspaceNavigation.tsx)
 
 ## 滚动条
 
@@ -28,7 +52,7 @@
 
 ## 展开与收起
 
-普通折叠区可用 `details` 和 `summary`，沿用全局双向过渡。添加、编辑任务和项目代码等原位表单复用 `InlineReveal`，用 `aria-expanded` 表示状态。收起时立即让内部控件退出键盘焦点顺序，并把焦点交还触发按钮，过渡结束后卸载表单。时长和缓动使用 `--app-motion-duration` 与 `--app-motion-ease`。系统开启减少动态效果时，时长为零。[通用展开组件](../src/components/common/InlineReveal.tsx) · [全局样式](../src/index.css)
+普通折叠区可用 `details` 和 `summary`，沿用全局双向过渡。添加、编辑任务和项目代码等原位表单复用 `InlineReveal`，用 `aria-expanded` 表示状态。收起时立即让内部控件退出键盘焦点顺序，并把焦点交还触发按钮，过渡结束后卸载表单。时长和缓动使用 `--app-motion-duration` 与 `--app-motion-ease`。系统开启减少动态效果时，时长为零。实践记录/练习、知识词条及今日/历史日志编辑页共用覆盖原页面的模糊浮层（`.workspace-editor-overlay` / `.workspace-editor-sheet`），与 `.workspace-dialog` 统一背板模糊和淡入动效，保留背景上下文且允许继续切换侧栏和打开智能体。[通用展开组件](../src/components/common/InlineReveal.tsx) · [全局样式](../src/index.css)
 
 今日和历史日志的「选择任务」在关联列表下原位展开。多选列表沿用关键词筛选。新建时可搜索所属主题，提交后同时保存新任务与当前勾选的关联。保存失败保留输入，取消或收起丢弃本次未保存的更改。[日志任务关联](../src/components/StudyLog/LogTaskLinks.tsx)
 
@@ -62,7 +86,7 @@
 
 日志和词条共用 `MarkdownFields`。仅显示图标的工具按钮提供可访问名称和悬停提示。格式按钮应用到当前选区或光标所在行，预览时为禁用状态。插入引用后回到源码和插入位置。格式操作在浏览器支持时进入原生撤销栈。[Markdown 编辑组件](../src/components/common/MarkdownFields.tsx) · [浏览器编辑历史](https://developer.mozilla.org/en-US/docs/Web/API/Document/execCommand)
 
-今日和历史日志、词条详情和知识网络中的词条编辑器共用「插入」面板，可从源码工具栏或编辑区右键打开。面板紧邻图标或右键位置，靠近视口边缘时调整位置和高度。在原面板内切换插入选项和搜索，候选复用 `SearchableSelect` 的行内列表。选中文字用作初始关键词，Esc 恢复原选区和编辑焦点。Shift 加右键可打开浏览器菜单。正文词条引用继承正文颜色并用虚线下划线标识，仍可通过 Tab 聚焦和激活。关联区单独管理资料关联。[插入选项](../src/components/common/MarkdownInsertOptions.tsx)
+今日和历史日志、词条详情和知识网络中的词条编辑器共用「插入」面板，可从源码工具栏「＋」或编辑区右键打开（词条编辑的「引用学习日志」也在同一面板内完成）。面板紧邻图标或右键位置，靠近视口边缘时调整位置和高度。在原面板内切换插入选项和搜索，候选复用 `SearchableSelect` 的行内列表。选中文字用作初始关键词，Esc 恢复原选区和编辑焦点。Shift 加右键可打开浏览器菜单。正文词条引用继承正文颜色并用虚线下划线标识，仍可通过 Tab 聚焦和激活。关联区单独管理资料关联。[插入选项](../src/components/common/MarkdownInsertOptions.tsx)
 
 本地图片和表格在同一面板完成选择与插入，分隔线直接插入。三者在光标或选区末尾生成独立的 Markdown 块。图片选择支持多选，先进入当前草稿，随后随正文保存。表格选择正文行数和列数，插入后选中第一个表头，方便直接填写。
 
