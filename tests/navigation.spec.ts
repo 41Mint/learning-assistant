@@ -217,7 +217,7 @@ test('侧栏统一主题面板默认跟随系统，宽屏不遮挡正文且可�
   await page.keyboard.press('Enter');
   // 切换后保持面板打开，且只展示当前明暗模式的风格卡片
   await expect(themePanel).toBeVisible();
-  await expect(themePanel.getByRole('radiogroup', { name: '选择界面风格' }).getByRole('radio')).toHaveCount(3);
+  await expect(themePanel.getByRole('radiogroup', { name: '选择界面风格' }).getByRole('radio')).toHaveCount(4);
   await expect(root).toHaveCSS('background-color', 'rgb(243, 246, 250)');
   await expect(root).toHaveCSS('color-scheme', 'light');
   await expect(code).toHaveCSS('background-color', 'rgb(241, 243, 245)');
@@ -294,10 +294,25 @@ test('统一主题面板可切换经典与终端主题，并兼容旧版主题�
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await expect(root).toHaveCSS('background-color', 'rgb(19, 19, 20)');
 
-  await themePanel.getByRole('radio', { name: '经典夜间' }).click();
-  await expect(root).not.toHaveAttribute('data-skin');
+  await themePanel.getByRole('radio', { name: '墨码夜间' }).click();
+  await expect(root).toHaveAttribute('data-skin', 'codex');
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  await expect(root).toHaveCSS('background-color', 'rgb(17, 24, 39)');
+  await expect(root).toHaveCSS('background-color', 'rgb(13, 13, 13)');
+
+  await page.reload();
+  await expect(root).toHaveAttribute('data-skin', 'codex');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+
+  await themeButton.click();
+  await themePanel.getByRole('button', { name: '切换到日间模式', exact: true }).click();
+  await expect(root).toHaveAttribute('data-skin', 'codex');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveCSS('background-color', 'rgb(247, 247, 248)');
+
+  await themePanel.getByRole('radio', { name: '经典日间' }).click();
+  await expect(root).not.toHaveAttribute('data-skin');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveCSS('background-color', 'rgb(243, 246, 250)');
 });
 
 test('低高度窄屏的主题按钮在抽屉底部，切换后可继续操作导航', async ({ page }) => {

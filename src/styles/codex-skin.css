@@ -1,0 +1,361 @@
+/*
+ * 墨码风格（Codex）：参考 OpenAI / Codex 瑞士极简工程美学。
+ * 只在根节点带 data-skin="codex" 时生效，不影响经典、终端与引力风格。
+ * 以纯黑白灰无彩色层级、发丝级细边框、克制的 6–8px 利落圆角与局部等宽数字刻度为主，
+ * 日间墨黑底白字、夜间柔白底墨字，强调清晰阅读、代码质感与高对比克制交互。
+ */
+
+:root[data-skin="codex"] {
+  --skin-radius: 7px;
+  --skin-card-radius: 10px;
+  --skin-mono: 'Fira Code', Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* 日间：纯白画布与极浅灰底、发丝边框、墨黑高对比主色。 */
+:root[data-skin="codex"][data-theme="light"] {
+  --app-bg: #f7f7f8;
+  --app-surface: #ffffff;
+  --app-text: #0d0d0d;
+  --app-muted: #666666;
+  --app-border: #e5e5e5;
+  --app-accent: #171717;
+  --app-accent-text: #0d0d0d;
+  --app-active: #ececee;
+  --app-danger: #b91c1c;
+  --app-positive: #15803d;
+  --app-inline-code-bg: #efefef;
+  --app-markdown-accent: #0d0d0d;
+  --app-search-match-bg: #fde68a;
+  --app-picker-shadow: 0 8px 24px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.05);
+  --app-code-bg: #fafafa;
+  --app-code-active-line: #f1f1f3;
+  --app-code-cited-line: #e8e8ec;
+  --app-focus-glow: rgb(23 23 23 / 0.16);
+  --skin-on-accent: #ffffff;
+  --skin-subtle: #f1f1f3;
+  --skin-border-strong: #c8c8cc;
+  --skin-accent-hover: #2f2f31;
+}
+
+/* 夜间：纯黑曜石画布、哑光炭灰板块、高对比柔白主色。 */
+:root[data-skin="codex"][data-theme="dark"] {
+  --app-bg: #0d0d0d;
+  --app-surface: #161616;
+  --app-text: #ececec;
+  --app-muted: #9b9b9b;
+  --app-border: #2a2a2a;
+  --app-accent: #f2f2f2;
+  --app-accent-text: #ffffff;
+  --app-active: #242426;
+  --app-danger: #f87171;
+  --app-positive: #4ade80;
+  --app-inline-code-bg: #242426;
+  --app-markdown-accent: #f2f2f2;
+  --app-search-match-bg: #eab30840;
+  --app-picker-shadow: 0 10px 30px rgb(0 0 0 / 0.65), 0 1px 3px rgb(0 0 0 / 0.4);
+  --app-code-bg: #121212;
+  --app-code-active-line: #1f1f21;
+  --app-code-cited-line: #27272a;
+  --app-focus-glow: rgb(242 242 242 / 0.2);
+  --skin-on-accent: #0d0d0d;
+  --skin-subtle: #1d1d1f;
+  --skin-border-strong: #46464a;
+  --skin-accent-hover: #d9d9dc;
+}
+
+/* ---------- 页面壳与导航（瑞士网格细边框 + 左侧极细指示线） ---------- */
+
+/* 顶栏不加 backdrop-filter、transform 或 filter，保证固定导航参照正常。 */
+:root[data-skin="codex"] .app-header {
+  background: var(--app-surface);
+  border-bottom-color: var(--app-border);
+}
+:root[data-skin="codex"] .app-brand-mark {
+  border-radius: var(--skin-radius);
+}
+:root[data-skin="codex"] .app-header h1 {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+:root[data-skin="codex"] .app-navigation {
+  background: var(--app-surface);
+  border-right-color: var(--app-border);
+}
+@media (min-width: 721px) and (any-hover: hover) {
+  :root[data-skin="codex"] .app-navigation:is(:hover:not([data-dismissed]), :has(:focus-visible)) {
+    box-shadow: var(--app-picker-shadow);
+  }
+}
+:root[data-skin="codex"] :is(.app-nav-item, .app-growth-links a, .app-navigation .open-resource-search, .app-navigation-toggle, .app-drawer-close) {
+  border-radius: var(--skin-radius);
+}
+:root[data-skin="codex"] :is(.app-nav-item, .app-growth-links a, .app-navigation .open-resource-search):hover:not([aria-current="page"]) {
+  background: var(--skin-subtle);
+  color: var(--app-text);
+}
+:root[data-skin="codex"] :is(.app-nav-item[aria-current="page"], .app-growth-links a[aria-current="page"]) {
+  background: var(--app-active);
+  color: var(--app-accent-text);
+  box-shadow: inset 2px 0 0 var(--app-accent);
+}
+:root[data-skin="codex"] .app-theme-mode-bar {
+  border-radius: var(--skin-radius);
+  background: var(--skin-subtle);
+  border-color: var(--app-border);
+}
+:root[data-skin="codex"] .app-theme-mode-button {
+  border-radius: 5px;
+}
+:root[data-skin="codex"] .app-theme-mode-button[aria-checked="true"] {
+  background: var(--app-surface);
+  color: var(--app-accent-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+:root[data-skin="codex"] .app-theme-card {
+  border-radius: 9px;
+}
+:root[data-skin="codex"] .app-theme-card[aria-checked="true"] {
+  border-color: var(--app-accent);
+  background: var(--app-active);
+}
+
+/* ---------- 扁平极净卡片、弹窗与菜单 ---------- */
+
+:root[data-skin="codex"] .module-card {
+  border-radius: var(--skin-card-radius);
+  border-color: var(--app-border);
+  box-shadow: none;
+}
+:root[data-skin="codex"] .test-workspace-banner {
+  border-radius: var(--skin-radius);
+  background: var(--skin-subtle);
+  border-color: var(--app-border);
+}
+:root[data-skin="codex"] :is(.workspace-dialog, .resource-search, .growth-folder) {
+  border-radius: 12px;
+  border-color: var(--app-border);
+  box-shadow: var(--app-picker-shadow);
+}
+:root[data-skin="codex"] :is(.workspace-context-menu, .date-picker-popover, .dev-tools-panel, .assistant-window-menu) {
+  border-radius: 9px;
+  border-color: var(--app-border);
+  box-shadow: var(--app-picker-shadow);
+}
+:root[data-skin="codex"] .workspace-context-menu.growth-add-exercise[data-side="right"] {
+  border-radius: var(--skin-radius);
+  box-shadow: none;
+}
+:root[data-skin="codex"] :is(.growth-card, .growth-group-stack, .topic-task, .knowledge-entry-list button, .study-plan-item, .log-link-panel) {
+  border-radius: 8px;
+}
+:root[data-skin="codex"] .growth-card.growth-summary:is(:hover, :focus-within):not([data-selected]):not([data-drop-intent]):not([data-drag-motion]) {
+  border-color: var(--skin-border-strong);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.05);
+}
+:root[data-skin="codex"] :is(.topic-task, .study-plan-page .study-plan-item, .knowledge-entry-list button):is(:hover, :focus-within) {
+  border-color: var(--skin-border-strong);
+}
+
+/* ---------- 高对比单色按钮、分段控件与输入框 ---------- */
+
+:root[data-skin="codex"] .note-button {
+  border-radius: var(--skin-radius);
+  padding-inline: 14px;
+  background: var(--app-accent);
+  color: var(--skin-on-accent);
+  font-weight: 550;
+}
+:root[data-skin="codex"] .note-button:hover:not(:disabled) {
+  background: var(--skin-accent-hover);
+}
+:root[data-skin="codex"] .note-button.secondary {
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+:root[data-skin="codex"] .note-button.secondary:hover:not(:disabled) {
+  background: var(--app-active);
+  border-color: var(--skin-border-strong);
+}
+:root[data-skin="codex"] .note-button:focus-visible {
+  outline: 2px solid var(--skin-on-accent);
+  outline-offset: -4px;
+  box-shadow: 0 0 0 2px var(--app-accent);
+}
+:root[data-skin="codex"] .note-button.secondary:focus-visible {
+  outline-color: var(--app-accent);
+  box-shadow: none;
+}
+:root[data-skin="codex"] :is(.workspace-button, .growth-board-group-button, .relation-entry-link, .workspace-icon-button, .dev-tools-launcher) {
+  border-radius: var(--skin-radius);
+  background: var(--app-surface);
+  border-color: var(--app-border);
+}
+:root[data-skin="codex"] :is(.workspace-button, .growth-board-group-button, .relation-entry-link, .workspace-icon-button):is(:hover, :focus-visible):not(:disabled) {
+  background: var(--app-active);
+  border-color: var(--skin-border-strong);
+  color: var(--app-accent-text);
+}
+:root[data-skin="codex"] .workspace-button[data-danger]:is(:hover, :focus-visible):not(:disabled) {
+  background: color-mix(in srgb, var(--app-danger) 11%, var(--app-surface));
+  border-color: color-mix(in srgb, var(--app-danger) 40%, var(--app-border));
+  color: var(--app-danger);
+}
+:root[data-skin="codex"] .workspace-segments {
+  border-radius: 8px;
+  padding: 3px;
+  background: var(--skin-subtle);
+  border-color: var(--app-border);
+}
+:root[data-skin="codex"] .workspace-segments > :is(a, button),
+:root[data-skin="codex"] .workspace-segment-indicator {
+  border-radius: 5px;
+}
+:root[data-skin="codex"] .workspace-segment-indicator {
+  background: var(--app-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+:root[data-skin="codex"] :is(.workspace-input, .search-input, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+  border-radius: var(--skin-radius);
+}
+:root[data-skin="codex"] input[type="checkbox"] {
+  border-radius: 4px;
+}
+:root[data-skin="codex"] input[type="file"]::file-selector-button {
+  border-radius: 6px;
+  background: var(--skin-subtle);
+  border-color: var(--app-border);
+}
+:root[data-skin="codex"] input[type="file"]::file-selector-button:hover {
+  background: var(--app-active);
+  border-color: var(--skin-border-strong);
+  color: var(--app-accent-text);
+}
+:root[data-skin="codex"] .search-filters button[aria-pressed="true"],
+:root[data-skin="codex"] .calendar-day[aria-pressed="true"],
+:root[data-skin="codex"] .date-picker-day[aria-pressed="true"] {
+  background: var(--app-accent);
+  border-color: var(--app-accent);
+  color: var(--skin-on-accent);
+}
+:root[data-skin="codex"] .calendar-day[aria-pressed="true"] .calendar-marker {
+  background: var(--skin-on-accent);
+}
+
+/* ---------- 单色可读性：链接清晰下划线 + 等宽数字刻度 ---------- */
+
+:root[data-skin="codex"] :is(.markdown-preview a, .log-link-list a, .topic-task-logs a, .knowledge-sources a, .knowledge-related a, .code-workspace a:not(.relation-entry-link), .growth-back-link) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--app-text) 34%, transparent);
+  text-underline-offset: 3px;
+}
+:root[data-skin="codex"] :is(.markdown-preview a, .log-link-list a, .topic-task-logs a, .knowledge-sources a, .knowledge-related a, .code-workspace a:not(.relation-entry-link), .growth-back-link):hover {
+  text-decoration-color: var(--app-accent-text);
+}
+:root[data-skin="codex"] .study-plan-item-title {
+  color: var(--app-text);
+  font-weight: 550;
+}
+:root[data-skin="codex"] .study-plan-item-title:is(:hover, :focus-visible) {
+  text-decoration-color: var(--app-accent);
+}
+:root[data-skin="codex"] .study-plan-goal-badge {
+  background: var(--app-accent);
+  color: var(--skin-on-accent);
+}
+:root[data-skin="codex"] :is(.timer-display, .study-today-total strong, .streak-metrics dd, .study-plan-period-count, .session-status, .date-picker-input, .date-picker-today-label, .log-review-card-index) {
+  font-family: var(--skin-mono);
+}
+
+/* ---------- 番茄钟与统计 ---------- */
+
+:root[data-skin="codex"] .timer-display {
+  font-weight: 500;
+  font-size: 54px;
+  letter-spacing: -0.04em;
+}
+:root[data-skin="codex"] .timer-progress {
+  height: 3px;
+  background: var(--app-border);
+}
+:root[data-skin="codex"] .timer-controls button {
+  border-radius: var(--skin-radius);
+  padding-inline: 15px;
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  font-weight: 550;
+}
+:root[data-skin="codex"] .timer-controls button:hover {
+  background: var(--app-active);
+  border-color: var(--skin-border-strong);
+}
+:root[data-skin="codex"] .timer-controls button:first-child {
+  background: var(--app-accent);
+  border-color: var(--app-accent);
+  color: var(--skin-on-accent);
+}
+:root[data-skin="codex"] .timer-controls button:first-child:hover {
+  background: var(--skin-accent-hover);
+  border-color: var(--skin-accent-hover);
+}
+:root[data-skin="codex"] .timer-goal {
+  border-radius: 8px;
+  background: var(--skin-subtle);
+  border-color: var(--app-border);
+}
+:root[data-skin="codex"] .timer-goal[data-has-goal] {
+  background: var(--app-active);
+  border-color: var(--skin-border-strong);
+}
+:root[data-skin="codex"] .session-status {
+  border-radius: var(--skin-radius);
+  border-color: var(--app-border);
+  background: var(--app-surface);
+}
+:root[data-skin="codex"] .log-chip {
+  border-radius: 6px;
+  background: var(--skin-subtle);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+/* ---------- 智能体悬浮按钮与窗口（高对比命令符徽标） ---------- */
+
+:root[data-skin="codex"] .assistant-launcher {
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--app-border) 50%, var(--app-accent));
+  background: var(--app-accent);
+  color: var(--skin-on-accent);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  transition: transform 160ms var(--app-motion-ease), background-color 140ms ease, box-shadow 160ms ease;
+}
+:root[data-skin="codex"] .assistant-launcher:hover:not([data-dragging]) {
+  background: var(--skin-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.24);
+}
+:root[data-skin="codex"] .assistant-launcher:focus-visible {
+  outline: 2px solid var(--skin-on-accent);
+  outline-offset: -4px;
+  box-shadow: 0 0 0 2px var(--app-accent);
+}
+:root[data-skin="codex"] .assistant-icon-classic { display: none; }
+:root[data-skin="codex"] .assistant-icon-codex { display: block; }
+:root[data-skin="codex"] .assistant-drawer {
+  border-radius: 12px;
+  border-color: var(--app-border);
+  box-shadow: var(--app-picker-shadow);
+}
+:root[data-skin="codex"] .assistant-chat-question {
+  border-radius: 10px 10px 3px 10px;
+  border: 1px solid var(--app-border);
+  background: var(--skin-subtle);
+}
+:root[data-skin="codex"] .assistant-welcome .assistant-question-suggestions > summary {
+  background: var(--app-surface);
+}
+:root[data-skin="codex"] .assistant-welcome .assistant-question-suggestions > summary:is(:hover, :focus-visible),
+:root[data-skin="codex"] .assistant-welcome .assistant-question-suggestions[open] > summary {
+  border-color: var(--skin-border-strong);
+  background: var(--app-active);
+}

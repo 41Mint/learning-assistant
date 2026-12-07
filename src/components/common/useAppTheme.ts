@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 
-export type AppSkinId = 'classic' | 'terminal' | 'gravity';
+export type AppSkinId = 'classic' | 'terminal' | 'gravity' | 'codex';
 export type AppColorMode = 'system' | 'light' | 'dark';
 export type AppThemeId =
   | 'classic-light'
@@ -8,7 +8,9 @@ export type AppThemeId =
   | 'terminal-light'
   | 'terminal-dark'
   | 'gravity-light'
-  | 'gravity-dark';
+  | 'gravity-dark'
+  | 'codex-light'
+  | 'codex-dark';
 
 export interface AppSkinOption {
   id: AppSkinId;
@@ -51,6 +53,15 @@ export const APP_SKINS: readonly AppSkinOption[] = [
     swatches: {
       light: ['#f0f4f9', '#ffffff', '#0b57d0'],
       dark: ['#131314', '#1e1f20', '#a8c7fa'],
+    },
+  },
+  {
+    id: 'codex',
+    label: '墨码',
+    skin: 'codex',
+    swatches: {
+      light: ['#f7f7f8', '#ffffff', '#171717'],
+      dark: ['#0d0d0d', '#161616', '#f2f2f2'],
     },
   },
 ];

@@ -209,6 +209,7 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
                   <span className="app-theme-preview-accent" style={{ background: swatches[2], ['--preview-accent' as string]: swatches[2] }} />
                   {option.skin === 'terminal' && <span className="app-theme-preview-signal" />}
                   {option.skin === 'gravity' && <span className="app-theme-preview-dots"><i /><i /><i /><i /></span>}
+                  {option.skin === 'codex' && <span className="app-theme-preview-codex">&gt;_</span>}
                 </span>
               </span>
               <span className="app-theme-card-row">

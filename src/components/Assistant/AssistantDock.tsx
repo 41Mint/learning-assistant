@@ -381,6 +381,10 @@ export default function AssistantDock({ activePage, activeLog, onStart, onRecord
         <path d="M10.8 3.2c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7Z" />
         <path d="M18.2 14.5c.3 1.7 1.1 2.5 2.8 2.8-1.7.3-2.5 1.1-2.8 2.8-.3-1.7-1.1-2.5-2.8-2.8 1.7-.3 2.5-1.1 2.8-2.8Z" opacity="0.88" />
       </svg>
+      <svg className="assistant-icon-codex" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m6.5 8.5 4.2 3.5-4.2 3.5" />
+        <path d="M12.8 15.5h4.7" />
+      </svg>
       {minimized && <span className="assistant-minimized-mark" aria-hidden="true">−</span>}
     </button>
     {menu?.launcher && operations}

@@ -358,14 +358,17 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 }
 .app-theme-preview[data-skin-preview="terminal"] { border-radius: 2px; }
 .app-theme-preview[data-skin-preview="gravity"] { border-radius: 9px; }
+.app-theme-preview[data-skin-preview="codex"] { border-radius: 6px; }
 .app-theme-preview-card {
   position: relative; display: flex; align-items: center; width: 100%; height: 100%; padding: 0 8px;
   border-radius: 4px; box-shadow: 0 1px 2px #00000018;
 }
 .app-theme-preview[data-skin-preview="terminal"] .app-theme-preview-card { border-radius: 1px; }
 .app-theme-preview[data-skin-preview="gravity"] .app-theme-preview-card { border-radius: 7px; }
+.app-theme-preview[data-skin-preview="codex"] .app-theme-preview-card { border-radius: 4px; box-shadow: none; border: 1px solid color-mix(in srgb, var(--app-border) 80%, transparent); }
 .app-theme-preview-accent { width: 28px; height: 7px; border-radius: 999px; }
 .app-theme-preview[data-skin-preview="terminal"] .app-theme-preview-accent { border-radius: 1px; }
+.app-theme-preview[data-skin-preview="codex"] .app-theme-preview-accent { border-radius: 3px; }
 .app-theme-preview[data-skin-preview="gravity"] .app-theme-preview-accent {
   width: 30px; background: linear-gradient(90deg, var(--preview-accent), #7b6cf6) !important;
 }
@@ -376,6 +379,11 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .app-theme-preview-dots i:nth-child(2) { background: #ea4335; }
 .app-theme-preview-dots i:nth-child(3) { background: #fbbc04; }
 .app-theme-preview-dots i:nth-child(4) { background: #34a853; }
+.app-theme-preview-codex {
+  margin-inline-start: auto; font-family: 'Fira Code', Consolas, monospace;
+  font-size: 9px; font-weight: 700; line-height: 1; letter-spacing: -0.05em;
+  color: var(--app-muted); opacity: 0.85;
+}
 .app-theme-divider { margin: 2px 0; border: 0; border-top: 1px solid var(--app-border); }
 @media (forced-colors: active) { .app-theme-preview { display: none; } }
 .app-navigation-toggle, .app-navigation-backdrop { display: none; }
@@ -1428,7 +1436,7 @@ details.reference-choices[open] > summary .reference-choices-chevron { transform
   border: 0; border-radius: 50%; background: var(--app-accent); color: var(--skin-on-accent, #ffffff);
   cursor: grab; box-shadow: 0 4px 14px color-mix(in srgb, var(--app-accent) 28%, #0f172a38); touch-action: none; user-select: none;
 }
-.assistant-icon-terminal, .assistant-icon-gravity { display: none; }
+.assistant-icon-terminal, .assistant-icon-gravity, .assistant-icon-codex { display: none; }
 .assistant-launcher[data-dev] { bottom: 66px; }
 .assistant-launcher[data-dragging] { cursor: grabbing; }
 .assistant-minimized-mark {
