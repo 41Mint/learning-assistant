@@ -42,6 +42,8 @@ npm run build
 npm run test:e2e
 ```
 
+向 `master` 推送提交，或创建、更新以 `master` 为目标的拉取请求时，GitHub Actions 使用 Windows 和 Node.js 24 执行 `npm ci`、`npm run lint` 和 `npm run build`。[CI 配置](../.github/workflows/ci.yml)
+
 浏览器测试使用独立的 5187 端口和隔离的浏览器数据。Windows 使用本机 Edge，其他平台先执行 `npx playwright install chromium`。可把用例文件作为参数传给 `npm run test:e2e --`，各功能的验收指南列有对应文件。实际学习材料用例可选传入 `DAY1_NOTE`、`UNITY_SCRIPT_SAMPLE` 和 `UNITY_CODE_PERMALINK`，分别指向日志 Markdown、本地 C# 脚本和固定提交链接。
 
 如需演示构建产物，运行 `npm run build` 后执行 `npm run preview -- --port 5185 --strictPort`。
