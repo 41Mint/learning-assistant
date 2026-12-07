@@ -698,7 +698,7 @@ test('历史长文默认预览，可展开/收起；短文完整显示，编辑�
   await page.getByRole('button', { name: '收起并返回正文开头', exact: true }).click();
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('button', { name: '编辑', exact: true }).click();
-  await expect(page.getByLabel('定位学习日期')).toBeHidden();
+  await expect(page.locator('.history-card')).toHaveAttribute('inert', '');
   await expect(page.getByRole('complementary', { name: '学习统计与打卡' })).toBeHidden();
   await expect(page.getByRole('heading', { name: '编辑历史记录', exact: true })).toBeFocused();
   await expect(page.getByLabel('历史学习内容', { exact: true })).toHaveValue(/待补充的问题/);

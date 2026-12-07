@@ -69,12 +69,13 @@ interface LogSectionsProps {
   log: StudyLog;
   persisted?: boolean;
   importButton: ReactNode;
+  meta?: ReactNode;
   onEdit: (section: StudyLogSection | null) => void;
   onMoved: () => void;
   search?: SearchLocation | null;
 }
 
-export default function LogSections({ log, persisted = true, importButton, onEdit, onMoved, search }: LogSectionsProps) {
+export default function LogSections({ log, persisted = true, importButton, meta, onEdit, onMoved, search }: LogSectionsProps) {
   const sections = useMemo(() => getLogSections(log), [log]);
   const first = sections[0];
   const showSingleTitle = useMemo(() => log.sections?.length === 1
@@ -107,11 +108,12 @@ export default function LogSections({ log, persisted = true, importButton, onEdi
 
   return <div className="log-sections">
     {sections.length === 1 ? <div data-log-section={first.id}>
-      <CollapsibleNote content={first.content} actions={actions} search={search}
+      <CollapsibleNote content={first.content} actions={<>{meta}{actions}</>} search={search}
         afterActions={showSingleTitle
           ? <h4 className="log-single-title"><HighlightedText text={first.title} words={search?.words} /></h4> : undefined} />
     </div> : <>
       <div className="history-note-actions log-section-actions">
+        {meta}
         {sections.length > 1 && <button type="button" className="log-toggle-all"
           onClick={() => updateOpen(allOpen ? [] : sections.map(({ id }) => id))}>{allOpen ? '全部收起' : '全部展开'}</button>}
         {actions}

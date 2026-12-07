@@ -8,12 +8,11 @@ import { logLabel } from '../../utils/growth';
 import { referencedImageIds, saveWithImages } from '../../utils/imageStorage';
 import type { StoredImage } from '../../utils/imageStorage';
 import { otherEntryId } from '../../utils/knowledge';
-import { alignTrailingLogCitation, citedLogId, knowledgeLogCitation } from '../../utils/knowledgeLogCitation';
+import { alignTrailingLogCitation, citedLogId } from '../../utils/knowledgeLogCitation';
 import { codeVersionLabel, entryCodeIds } from '../../utils/projectCode';
 import { codeSearchFields, entrySearchFields, logSearchFields } from '../../utils/resourceSearch';
 import FocusEditor from '../common/FocusEditor';
 import MarkdownFields from '../common/MarkdownFields';
-import type { MarkdownEditorHandle } from '../common/MarkdownFields';
 import ReferenceChoices from '../common/ReferenceChoices';
 import SearchableSelect from '../common/SearchableSelect';
 import KnowledgeLogCitation from './KnowledgeLogCitation';
@@ -37,23 +36,20 @@ export default function KnowledgeEditor({ entry, categories, initialCategory, sa
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [logSelection, setLogSelection] = useState<string[] | null>(null);
-  const [citationLogId, setCitationLogId] = useState('');
   const [entrySelection, setEntrySelection] = useState<string[] | null>(null);
   const [codeSelection, setCodeSelection] = useState<string[] | null>(null);
   const [error, setError] = useState('');
   const contentId = useId();
-  const editor = useRef<MarkdownEditorHandle>(null);
   const current = entries.find((item) => item.id === entry?.id);
   const previousLogs = new Map(logLinks.filter((link) => link.entryId === entry?.id).map((link) => [link.logId, link.note]));
   const logIds = logSelection ?? [...previousLogs.keys()];
   const entryIds = entrySelection ?? (entry ? relations.flatMap((relation) => otherEntryId(relation, entry.id) ?? []) : []);
   const codeIds = codeSelection ?? (current ? entryCodeIds(current, [...code.links, ...code.trash.links]) : []);
   const sortedLogs = [...logs].sort((a, b) => b.date.localeCompare(a.date));
-
-  const insertCitation = () => {
-    if (!logs.some(({ id }) => id === citationLogId) || !editor.current?.insertAfterSelection(knowledgeLogCitation(citationLogId))) return;
-    if (!logIds.includes(citationLogId)) setLogSelection([...logIds, citationLogId]);
-  };
+  const logCitation = sortedLogs.length > 0 ? {
+    options: sortedLogs.map((log) => ({ id: log.id, label: logLabel(log), fields: logSearchFields(log) })),
+    onCite: (logId: string) => { if (!logIds.includes(logId)) setLogSelection([...logIds, logId]); },
+  } : undefined;
 
   const save = async () => {
     if (savingRef.current) return;
@@ -92,15 +88,8 @@ export default function KnowledgeEditor({ entry, categories, initialCategory, sa
             options={categories.filter(Boolean).map((item) => ({ id: item, label: item }))}
             value={category} onChange={setCategory} />
         </div>
-        {sortedLogs.length > 0 && <div className="knowledge-citation-tools">
-          <SearchableSelect label="引用学习日志" placeholder="按日期、标题、标签或正文筛选"
-            options={sortedLogs.map((log) => ({ id: log.id, label: logLabel(log), fields: logSearchFields(log) }))}
-            value={citationLogId} onChange={setCitationLogId} />
-          <button type="button" className="workspace-button" disabled={!logs.some(({ id }) => id === citationLogId)}
-            onClick={insertCitation}>插入引用</button>
-        </div>}
         <MarkdownFields id={contentId} label="词条正文（Markdown）" previewLabel="词条正文预览" value={content}
-          onChange={setContent} placeholder="我的理解、使用例子、仍有疑问…" editorRef={editor}
+          onChange={setContent} placeholder="我的理解、使用例子、仍有疑问…" logCitation={logCitation}
           readOnly={saving} images={images} onInsertImages={(prepared) => setImages((draft) => [...draft, ...prepared])}
           renderLink={(href) => {
             const id = citedLogId(href);

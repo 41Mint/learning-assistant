@@ -207,45 +207,47 @@ test('词条可在正文光标处引用多条日志，解除一条关联后其�
   });
   await createEntry(page, '像素与世界单位');
   await page.getByRole('button', { name: '编辑词条', exact: true }).click();
-  const source = page.getByRole('combobox', { name: '引用学习日志', exact: true });
-  const list = page.getByRole('listbox', { name: '引用学习日志', exact: true });
   const content = page.getByLabel('词条正文（Markdown）');
-  const insert = page.getByRole('button', { name: '插入引用', exact: true });
-  const checkAlignment = async () => {
-    const field = await source.boundingBox();
-    const button = await insert.boundingBox();
-    expect(field?.y).toBeCloseTo(button!.y, 0);
-    expect(field?.height).toBeCloseTo(button!.height, 0);
+  const insertTrigger = page.getByRole('button', { name: '插入', exact: true });
+  const insertPanel = page.getByRole('group', { name: '插入到 Markdown' });
+  const openLogCitation = async () => {
+    await insertTrigger.click();
+    await insertPanel.getByRole('button', { name: '引用学习日志', exact: true }).click();
+    return {
+      source: insertPanel.getByRole('combobox', { name: '引用学习日志', exact: true }),
+      list: insertPanel.getByRole('listbox', { name: '引用学习日志', exact: true }),
+      insert: insertPanel.getByRole('button', { name: '插入到正文', exact: true }),
+    };
   };
-  await checkAlignment();
   await content.fill('先处理素材。\n\n再验证尺寸。');
   await content.press('Control+Home');
   await content.press('End');
-  await source.click();
-  await expect(list.getByRole('option', { name: '2026-10-02 · Day1 素材处理', exact: true })).toBeVisible();
-  expect(await list.evaluate((element) => ({
+  const first = await openLogCitation();
+  await expect(first.list.getByRole('option', { name: '2026-10-02 · Day1 素材处理', exact: true })).toBeVisible();
+  expect(await first.list.evaluate((element) => ({
     scrolls: element.scrollHeight > element.clientHeight,
     width: getComputedStyle(element).scrollbarWidth,
     color: getComputedStyle(element).scrollbarColor,
   }))).toEqual({ scrolls: true, width: 'thin', color: await page.locator('html').evaluate((root) => getComputedStyle(root).scrollbarColor) });
-  await source.fill('没有这条日志');
-  await expect(list.getByRole('status')).toHaveText('没有匹配的资料。');
-  await source.fill('2026-10-02 世界大小');
-  await expect(list.getByRole('option')).toHaveCount(1);
-  await source.press('ArrowDown');
-  await source.press('Enter');
-  await expect(source).toHaveValue('2026-10-02 · Day1 素材处理');
-  await page.getByRole('button', { name: '预览', exact: true }).click();
-  await expect(page.getByRole('region', { name: '词条正文预览' })).toContainText('先处理素材。');
-  await insert.click();
+  await first.source.fill('没有这条日志');
+  await expect(first.list.getByRole('status')).toHaveText('没有匹配的资料。');
+  await first.source.fill('2026-10-02 世界大小');
+  await expect(first.list.getByRole('option')).toHaveCount(1);
+  await first.source.press('ArrowDown');
+  await first.source.press('Enter');
+  await expect(first.source).toHaveValue('2026-10-02 · Day1 素材处理');
+  await first.insert.click();
   await expect(content).toBeFocused();
   await expect(content).toHaveValue(/^先处理素材。\[日志引用\].+\n\n再验证尺寸。$/);
+  await page.getByRole('button', { name: '预览', exact: true }).click();
+  await expect(page.getByRole('region', { name: '词条正文预览' })).toContainText('先处理素材。');
+  await page.getByRole('button', { name: '源码', exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await checkAlignment();
   await content.press('Control+End');
-  await source.fill('尺寸例子');
-  await list.getByRole('option', { name: '2026-11-04 · Day2 新的尺寸例子', exact: true }).click();
-  await insert.click();
+  const secondPicker = await openLogCitation();
+  await secondPicker.source.fill('尺寸例子');
+  await secondPicker.list.getByRole('option', { name: '2026-11-04 · Day2 新的尺寸例子', exact: true }).click();
+  await secondPicker.insert.click();
   await page.getByRole('button', { name: '保存词条', exact: true }).click();
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.reload();

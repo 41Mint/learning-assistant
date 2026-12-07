@@ -13,10 +13,22 @@ export interface MarkdownEditorHandle {
   insertAfterSelection: (text: string, separatorWhenSelected?: string) => boolean;
 }
 
+export interface MarkdownLogCitationOption {
+  id: string;
+  label: string;
+  fields: string[];
+}
+
+export interface MarkdownLogCitationConfig {
+  options: MarkdownLogCitationOption[];
+  onCite: (logId: string) => void;
+}
+
 export interface MarkdownInsertOptionsProps {
   selectedText: string;
   insert: (text: string, afterSelectionSeparator?: string) => void;
   insertBlock: (text: string, options?: { selection?: [number, number]; images?: StoredImage[] }) => void;
+  logCitation?: MarkdownLogCitationConfig;
 }
 
 interface MarkdownFieldsProps {
@@ -31,6 +43,7 @@ interface MarkdownFieldsProps {
   onPaste?: ClipboardEventHandler<HTMLTextAreaElement>;
   editorRef?: Ref<MarkdownEditorHandle>;
   renderLink?: MarkdownLinkRenderer;
+  logCitation?: MarkdownLogCitationConfig;
   onInsertImages: (images: StoredImage[]) => void;
 }
 
@@ -44,7 +57,7 @@ interface Insertion {
   point?: { x: number; y: number };
 }
 
-export default function MarkdownFields({ id, label, previewLabel, value, onChange, placeholder, images, readOnly, onPaste, editorRef, renderLink, onInsertImages }: MarkdownFieldsProps) {
+export default function MarkdownFields({ id, label, previewLabel, value, onChange, placeholder, images, readOnly, onPaste, editorRef, renderLink, logCitation, onInsertImages }: MarkdownFieldsProps) {
   const [mode, setMode] = useState<'source' | 'preview'>('source');
   const [previewDraft, setPreviewDraft] = useState<PreviewDraft>();
   const [height, setHeight] = useState<number>();
@@ -133,8 +146,13 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
     element.showPopover({ source: insertion.source });
     position();
     element.querySelector('button')?.focus({ preventScroll: true });
+    const observer = new ResizeObserver(position);
+    observer.observe(element);
     window.addEventListener('resize', position);
-    return () => window.removeEventListener('resize', position);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', position);
+    };
   }, [insertion, readOnly]);
 
   const openInsertion = (source: HTMLElement, point?: Insertion['point']) => {
@@ -228,7 +246,7 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
             field?.focus({ preventScroll: true });
             field?.setSelectionRange(insertion.start, insertion.end, insertion.direction);
           }}>
-          {insertion && <MarkdownInsertOptions selectedText={insertion.value.slice(insertion.start, insertion.end)} insert={insert} insertBlock={insertBlock} />}
+          {insertion && <MarkdownInsertOptions selectedText={insertion.value.slice(insertion.start, insertion.end)} insert={insert} insertBlock={insertBlock} logCitation={logCitation} />}
         </div>
         <div ref={area} className="markdown-editor-area" data-mode={mode} data-source-highlight={showSourceHighlight || undefined} style={{ height }}>
           <pre ref={sourceMirror} className="markdown-source-highlight" aria-hidden="true">

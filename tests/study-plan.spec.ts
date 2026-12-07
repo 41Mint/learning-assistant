@@ -48,7 +48,7 @@ test('时段内展开安排，按优先级排列并拖到另一时段，可从�
   await exercise.getByRole('button', { name: '保存安排' }).click();
   await expect(morning.locator('.study-plan-item-title')).toHaveText([EXERCISE, TASK]);
   await expect(morning.getByText('高优先级')).toBeVisible();
-  await expect(morning.getByText('普通优先级')).toBeVisible();
+  await expect(morning.getByText('中优先级')).toBeVisible();
   const duplicate = await choosePlanItem(morning, TASK, '任务');
   await expect(duplicate.getByRole('button', { name: '保存安排' })).toBeDisabled();
   await expect(duplicate.getByText('该日期和时段已有这项安排。')).toBeVisible();
@@ -405,7 +405,7 @@ test('窄屏跨日改期保留原安排、备注和优先级，可从历史回�
   await expect(addAgain.getByRole('button', { name: '保存安排' })).toBeEnabled();
 });
 
-test('旧安排没有备注和优先级时仍可编辑，默认普通优先级', async ({ page }) => {
+test('旧安排没有备注和优先级时仍可编辑，默认中优先级', async ({ page }) => {
   const date = '2024-02-29';
   await page.goto(DEMO + '#study-plan/' + date);
   await expect(page.getByRole('region', { name: '按日学习安排' })).toBeVisible();

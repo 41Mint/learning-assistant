@@ -3,9 +3,25 @@ import { useKnowledgeStore } from '../../store/knowledgeStore';
 import { entryCitationMarkdown } from '../../utils/entryCitation';
 import { imageMarkdown, prepareImageFile } from '../../utils/imageStorage';
 import type { StoredImage } from '../../utils/imageStorage';
-import type { MarkdownInsertOptionsProps } from './MarkdownFields';
+import { knowledgeLogCitation } from '../../utils/knowledgeLogCitation';
+import type { MarkdownInsertOptionsProps, MarkdownLogCitationConfig } from './MarkdownFields';
 import SearchableSelect from './SearchableSelect';
 import CodeCitationPicker from './CodeCitationPicker';
+
+function LogCitationPicker({ config, initialQuery, onInsert }: {
+  config: MarkdownLogCitationConfig;
+  initialQuery: string;
+  onInsert: (id: string) => void;
+}) {
+  const [id, setId] = useState('');
+  const selected = config.options.some((item) => item.id === id);
+  return <div className="code-form">
+    <SearchableSelect inline={{ initialQuery }} label="引用学习日志" placeholder="按日期、标题、标签或正文筛选"
+      options={config.options} value={id} onChange={setId} />
+    <button type="button" className="note-button" disabled={!selected}
+      onClick={() => { if (selected) onInsert(id); }}>插入到正文</button>
+  </div>;
+}
 
 function EntryCitationPicker({ initialQuery, onInsert }: { initialQuery: string; onInsert: (id: string, title: string) => void }) {
   const { entries, isLoaded, error, loadKnowledge } = useKnowledgeStore();
@@ -77,8 +93,8 @@ function TableInsertOptions({ insertBlock }: Pick<MarkdownInsertOptionsProps, 'i
   </div>;
 }
 
-export default function MarkdownInsertOptions({ selectedText, insert, insertBlock }: MarkdownInsertOptionsProps) {
-  const [kind, setKind] = useState<'entry' | 'code' | 'image' | 'table'>();
+export default function MarkdownInsertOptions({ selectedText, insert, insertBlock, logCitation }: MarkdownInsertOptionsProps) {
+  const [kind, setKind] = useState<'log' | 'entry' | 'code' | 'image' | 'table'>();
   const choices = useRef<HTMLDivElement>(null);
   const initialQuery = selectedText.trim().split('\n', 1)[0];
   useLayoutEffect(() => {
@@ -93,7 +109,13 @@ export default function MarkdownInsertOptions({ selectedText, insert, insertBloc
       insert(entryCitationMarkdown(id, title), ' ');
     }
   };
+  const insertLog = (id: string) => {
+    insert(knowledgeLogCitation(id), '');
+    logCitation?.onCite(id);
+  };
+  const hasLogs = Boolean(logCitation?.options.length);
   const panels = {
+    log: logCitation ? <LogCitationPicker config={logCitation} initialQuery={initialQuery} onInsert={insertLog} /> : null,
     code: <CodeCitationPicker initialQuery={initialQuery} onInsert={(markdown) => insert(markdown, ' ')} />,
     entry: <EntryCitationPicker initialQuery={initialQuery} onInsert={insertEntry} />,
     image: <ImageInsertOptions insertBlock={insertBlock} />,
@@ -101,6 +123,7 @@ export default function MarkdownInsertOptions({ selectedText, insert, insertBloc
   };
   return <div ref={choices}>
     {!kind ? <>
+      {hasLogs && <button type="button" onClick={() => setKind('log')}>引用学习日志</button>}
       <button type="button" onClick={() => setKind('entry')}>引用词条</button>
       <button type="button" onClick={() => setKind('code')}>引用项目代码</button>
       <button type="button" onClick={() => setKind('image')}>插入图片</button>

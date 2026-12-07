@@ -59,7 +59,7 @@ test('今日正文使用草稿，编辑期间计时可继续，取消与保存�
   await write.click();
   const editor = page.getByRole('form', { name: '今日记录编辑表单' });
   await expect(page.getByRole('button', { name: '导入 Markdown' })).toBeHidden();
-  await expect(page.getByTestId('timer-display')).toBeHidden();
+  await expect(page.locator('.today-timer-column')).toHaveAttribute('inert', '');
   await page.clock.runFor(2000);
   await expect(page.locator('.session-status')).toContainText('24:58');
   await page.getByRole('button', { name: '暂停计时', exact: true }).click();

@@ -217,18 +217,20 @@ function App() {
 
       <main>
         {/* 保留各模块挂载，切换入口时维持计时、日期选择和未保存草稿。 */}
-        <section id="today" className="workspace-panel today-layout" aria-label="今日学习" hidden={activePage !== 'today'} data-editing={Boolean(todayDraft) || undefined}>
-          <Pomodoro onRecordPractice={recordPlannedPractice} />
+        <section id="today" className="workspace-panel today-layout" aria-label="今日学习" hidden={activePage !== 'today'}>
+          <div className="today-timer-column" aria-hidden={Boolean(todayDraft) || undefined} inert={Boolean(todayDraft)}>
+            <Pomodoro onRecordPractice={recordPlannedPractice} />
+          </div>
           <StudyLog draft={todayDraft} setDraft={setTodayDraft} />
         </section>
         <section id="path" className="workspace-panel" aria-label="成长记录" hidden={activePage !== 'path'}>
           <GrowthWorkspace active={activePage === 'path'} draft={growthDraft} setDraft={setGrowthDraft}
             exerciseDraft={exerciseDraft} setExerciseDraft={setExerciseDraft} />
         </section>
-        <section id="history" className="workspace-panel history-layout" aria-label="历史回顾" hidden={activePage !== 'history'} data-editing={Boolean(historyDraft) || undefined}>
+        <section id="history" className="workspace-panel history-layout" aria-label="历史回顾" hidden={activePage !== 'history'}>
           <History draft={historyDraft} setDraft={setHistoryDraft} />
-          <aside className="history-sidebar" aria-label="学习统计与打卡" hidden={Boolean(historyDraft)}>
-            {activePage === 'history' && !historyDraft && <Suspense fallback={null}><Statistics /></Suspense>}
+          <aside className="history-sidebar" aria-label="学习统计与打卡" aria-hidden={Boolean(historyDraft) || undefined} inert={Boolean(historyDraft)}>
+            {activePage === 'history' && <Suspense fallback={null}><Statistics /></Suspense>}
             <Streak />
           </aside>
         </section>

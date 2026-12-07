@@ -158,7 +158,7 @@ const History = ({ draft, setDraft }: LogEditingProps) => {
     onEdit={(section) => { setMessage(''); edit(log, section); }} onMoved={() => setDeletedDate(log.date)} />;
 
   const reading = (
-    <div className="module-card history-card" hidden={Boolean(draft)}>
+    <div className="module-card history-card" aria-hidden={Boolean(draft) || undefined} inert={Boolean(draft)}>
       <h2>学习历史</h2>
 
       <div className="history-date-picker">

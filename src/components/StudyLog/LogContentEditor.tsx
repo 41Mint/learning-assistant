@@ -114,7 +114,8 @@ export default function LogContentEditor({ draft, kind, onClose }: {
   };
 
   return (
-    <section className="module-card log-focus-card" aria-label={today ? '今日记录编辑' : '历史记录编辑'}>
+    <div className="workspace-editor-overlay">
+      <section className="module-card log-focus-card workspace-editor-sheet workspace-editor-wide" aria-label={today ? '今日记录编辑' : '历史记录编辑'}>
       <FocusEditor title={!original && !first ? '添加小节' : today ? '编辑今日记录' : '编辑历史记录'} description={log.date + ' · 支持 Markdown 和直接粘贴截图。'}
         formLabel={today ? '今日记录编辑表单' : '历史记录编辑表单'} saveLabel={today ? '保存记录' : '保存补充'}
         saveDisabled={emptyDraft || operation === 'pasting'} busy={operation === 'saving'} error={error} onSave={() => void save()} onCancel={() => onClose('cancelled')}
@@ -167,6 +168,7 @@ export default function LogContentEditor({ draft, kind, onClose }: {
           setReview({ selected, sourceText });
           setError('');
       }} />, slot)}
-    </section>
+      </section>
+    </div>
   );
 }

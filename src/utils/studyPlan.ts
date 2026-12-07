@@ -10,7 +10,7 @@ export type StudyPeriod = typeof STUDY_PERIODS[number]['id'];
 
 export const STUDY_PRIORITIES = [
   { id: 'high', label: '高' },
-  { id: 'normal', label: '普通' },
+  { id: 'normal', label: '中' },
   { id: 'low', label: '低' },
 ] as const;
 

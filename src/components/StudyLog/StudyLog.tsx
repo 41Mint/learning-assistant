@@ -56,17 +56,14 @@ export default function StudyLog({ draft, setDraft }: LogEditingProps) {
   const emptyDay = useMemo(() => createTodayLogDraft(date), [date]);
   const log = currentLog ?? emptyDay;
   const sections = <LogSections key={log.date} log={log} persisted={Boolean(currentLog)} importButton={importButton}
+    meta={currentLog && <span className="log-date-meta">{currentLog.date} · {currentLog.duration} 分钟</span>}
     onEdit={(section) => { setMessage(''); setImportResult(undefined); edit(log, section); }}
     onMoved={() => { setMessage(''); setImportResult(undefined); }} />;
   const reading = currentLog ? (
-    <div className="module-card study-log-card bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6" hidden={Boolean(draft)}>
-      <div className="study-log-heading flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          📝 今日学习记录
-        </h2>
-        <div className="text-sm text-gray-500 dark:text-gray-400">
-          {currentLog.date} · {currentLog.duration} 分钟
-        </div>
+    <div className="module-card study-log-card bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6"
+      aria-hidden={Boolean(draft) || undefined} inert={Boolean(draft)}>
+      <div className="study-log-heading">
+        <h2>📝 今日学习记录</h2>
       </div>
 
       <div className="log-reading">
@@ -86,7 +83,7 @@ export default function StudyLog({ draft, setDraft }: LogEditingProps) {
       </div>
     </div>
   ) : (
-    <div className="module-card study-log-card" hidden={Boolean(draft)}>
+    <div className="module-card study-log-card" aria-hidden={Boolean(draft) || undefined} inert={Boolean(draft)}>
       <h2>📝 今日学习记录</h2>
       {error ? <p role="alert">{error}</p> : <>
         <p>今天还没有学习日志。已删除的日志可在<a href="#data">回收站</a>恢复。</p>

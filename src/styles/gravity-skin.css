@@ -265,10 +265,16 @@
 }
 :root[data-skin="gravity"] .timer-controls button {
   border-radius: var(--skin-pill);
-  padding-inline: 16px;
+  padding-inline: 12px;
   background: var(--skin-tonal);
   border-color: transparent;
   font-weight: 550;
+}
+:root[data-skin="gravity"] .timer-controls button.timer-control-icon {
+  padding: 0;
+}
+:root[data-skin="gravity"] .timer-mini-icon {
+  border-radius: var(--skin-pill);
 }
 :root[data-skin="gravity"] .timer-controls button:hover {
   background: var(--skin-tonal-hover);
@@ -279,14 +285,20 @@
   border-color: var(--app-accent);
   color: var(--skin-on-accent);
 }
-:root[data-skin="gravity"] .timer-goal {
+:root[data-skin="gravity"] .timer-goal,
+:root[data-skin="gravity"] .timer-plan-next {
   border-radius: 14px;
+}
+:root[data-skin="gravity"] .timer-goal {
   background: var(--skin-tonal);
   border-color: transparent;
 }
 :root[data-skin="gravity"] .timer-goal[data-has-goal] {
   background: var(--app-active);
   border-color: transparent;
+}
+:root[data-skin="gravity"] .workspace-editor-sheet {
+  border-radius: 22px;
 }
 :root[data-skin="gravity"] :is(.calendar-day, .date-picker-day, .date-picker-nav-button, .date-picker-today) {
   border-radius: var(--skin-pill);

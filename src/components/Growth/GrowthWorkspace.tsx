@@ -565,25 +565,29 @@ export default function GrowthWorkspace({ active, draft, setDraft, exerciseDraft
 
   return (
     <div className="growth-workspace">
-      {exerciseDraft && <section className="module-card growth-editor" aria-label="卡片编辑">
-        <GrowthExerciseForm {...exerciseDraft} onCancel={() => {
-          setExerciseDraft(undefined);
-          window.requestAnimationFrame(() => exerciseTrigger.current?.focus());
-        }} onSaved={() => {
-          setExerciseDraft(undefined);
-          const href = exerciseHref(exerciseDraft.exercise.id, cardOwners.get(exerciseDraft.exercise.id) ?? exerciseDraft.groupId,
-            folderGroup ? boardView : groupBoardView ?? undefined);
-          if (window.location.hash !== href) navigateGrowth(href, folderGroup && growthBoardHref(boardView, folderGroup.id));
-          else window.requestAnimationFrame(() => focusedOutcome.current?.focus());
-        }} />
-      </section>}
-      {draft && (
-        <section className="module-card growth-editor" aria-label="实践编辑">
-          <GrowthPracticeForm draft={draft} onClose={closeEditor} />
+      {exerciseDraft && <div className="workspace-editor-overlay">
+        <section className="module-card growth-editor workspace-editor-sheet" aria-label="卡片编辑">
+          <GrowthExerciseForm {...exerciseDraft} onCancel={() => {
+            setExerciseDraft(undefined);
+            window.requestAnimationFrame(() => exerciseTrigger.current?.focus());
+          }} onSaved={() => {
+            setExerciseDraft(undefined);
+            const href = exerciseHref(exerciseDraft.exercise.id, cardOwners.get(exerciseDraft.exercise.id) ?? exerciseDraft.groupId,
+              folderGroup ? boardView : groupBoardView ?? undefined);
+            if (window.location.hash !== href) navigateGrowth(href, folderGroup && growthBoardHref(boardView, folderGroup.id));
+            else window.requestAnimationFrame(() => focusedOutcome.current?.focus());
+          }} />
         </section>
+      </div>}
+      {draft && (
+        <div className="workspace-editor-overlay">
+          <section className="module-card growth-editor workspace-editor-sheet" aria-label="实践编辑">
+            <GrowthPracticeForm draft={draft} onClose={closeEditor} />
+          </section>
+        </div>
       )}
       <section ref={board} className="growth-board" aria-label={boardView === 'try' ? PRACTICE_IDEAS_LABEL : PRACTICE_RECORDS_LABEL}
-        hidden={Boolean(draft || exerciseDraft) || activeView === 'topics'}
+        hidden={activeView === 'topics'} aria-hidden={Boolean(draft || exerciseDraft) || undefined} inert={Boolean(draft || exerciseDraft)}
         {...boxSelection.handlers}
         onClick={(event) => { if (event.target instanceof Element && !event.target.closest('.growth-card-slot, article, a, button, .growth-board-toolbar, .growth-selection')) setSelectedCards([]); }}
         onContextMenu={(event) => onBoardMenu(event, event.currentTarget)}

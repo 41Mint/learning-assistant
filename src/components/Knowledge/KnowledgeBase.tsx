@@ -66,16 +66,18 @@ export default function KnowledgeBase() {
   const codeIds = selected ? entryCodeIds(selected, code.links).filter((id) => !trashedVersions.has(id)) : [];
 
   return (
-    <div className="knowledge-workspace" data-editing={Boolean(draft) || undefined}>
+    <div className="knowledge-workspace">
       {draft && (
-        <section className="module-card knowledge-detail" aria-label="词条编辑">
-          <KnowledgeEditor entry={draft.entry} categories={categories} onSave={save} onCancel={() => {
-            setDraft(null);
-            window.requestAnimationFrame(() => editTrigger.current?.focus());
-          }} />
-        </section>
+        <div className="workspace-editor-overlay">
+          <section className="module-card knowledge-detail workspace-editor-sheet workspace-editor-wide" aria-label="词条编辑">
+            <KnowledgeEditor entry={draft.entry} categories={categories} onSave={save} onCancel={() => {
+              setDraft(null);
+              window.requestAnimationFrame(() => editTrigger.current?.focus());
+            }} />
+          </section>
+        </div>
       )}
-      <aside className="module-card knowledge-catalog" aria-label="词条目录" hidden={Boolean(draft)}>
+      <aside className="module-card knowledge-catalog" aria-label="词条目录" aria-hidden={Boolean(draft) || undefined} inert={Boolean(draft)}>
         <h2>知识词条</h2>
         <p className="knowledge-muted">把反复遇到的知识逐步整理成自己的词条。</p>
         <button type="button" className="note-button" onClick={(event) => edit(event.currentTarget)} disabled={Boolean(store.error)}>新建词条</button>
@@ -96,7 +98,7 @@ export default function KnowledgeBase() {
         {!filtered.length && <p className="knowledge-muted">{store.entries.length ? '没有匹配的词条。可调整搜索或分类。' : '还没有词条，可新建，也可从日志中创建并关联。'}</p>}
       </aside>
 
-      <section ref={detail} className="module-card knowledge-detail" aria-label="词条详情" hidden={Boolean(draft)}>
+      <section ref={detail} className="module-card knowledge-detail" aria-label="词条详情" aria-hidden={Boolean(draft) || undefined} inert={Boolean(draft)}>
         {store.error ? <p role="alert">{store.error}</p> : selected ? (
           <>
             <div className="knowledge-detail-heading">

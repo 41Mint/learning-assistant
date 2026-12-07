@@ -263,7 +263,7 @@
   background: var(--app-accent);
   color: var(--skin-on-accent);
 }
-:root[data-skin="codex"] :is(.timer-display, .study-today-total strong, .streak-metrics dd, .study-plan-period-count, .session-status, .date-picker-input, .date-picker-today-label, .log-review-card-index) {
+:root[data-skin="codex"] :is(.timer-display, .timer-summary, .log-date-meta, .study-today-total strong, .streak-metrics dd, .study-plan-period-count, .session-status, .date-picker-input, .date-picker-today-label, .log-review-card-index) {
   font-family: var(--skin-mono);
 }
 
@@ -280,10 +280,13 @@
 }
 :root[data-skin="codex"] .timer-controls button {
   border-radius: var(--skin-radius);
-  padding-inline: 15px;
+  padding-inline: 12px;
   background: var(--app-surface);
   border-color: var(--app-border);
   font-weight: 550;
+}
+:root[data-skin="codex"] .timer-controls button.timer-control-icon {
+  padding: 0;
 }
 :root[data-skin="codex"] .timer-controls button:hover {
   background: var(--app-active);
@@ -298,14 +301,21 @@
   background: var(--skin-accent-hover);
   border-color: var(--skin-accent-hover);
 }
-:root[data-skin="codex"] .timer-goal {
+:root[data-skin="codex"] .timer-goal,
+:root[data-skin="codex"] .timer-plan-next {
   border-radius: 8px;
+}
+:root[data-skin="codex"] .timer-goal {
   background: var(--skin-subtle);
   border-color: var(--app-border);
 }
 :root[data-skin="codex"] .timer-goal[data-has-goal] {
   background: var(--app-active);
   border-color: var(--skin-border-strong);
+}
+:root[data-skin="codex"] .workspace-editor-sheet {
+  border-radius: 12px;
+  border-color: var(--app-border);
 }
 :root[data-skin="codex"] .session-status {
   border-radius: var(--skin-radius);
