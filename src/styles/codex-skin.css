@@ -26,6 +26,7 @@
   --app-inline-code-bg: #efefef;
   --app-markdown-accent: #0d0d0d;
   --app-search-match-bg: #fde68a;
+  --app-scrollbar-thumb: #c8c8cd;
   --app-picker-shadow: 0 8px 24px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.05);
   --app-code-bg: #fafafa;
   --app-code-active-line: #f1f1f3;
@@ -52,6 +53,7 @@
   --app-inline-code-bg: #242426;
   --app-markdown-accent: #f2f2f2;
   --app-search-match-bg: #eab30840;
+  --app-scrollbar-thumb: #3f3f46;
   --app-picker-shadow: 0 10px 30px rgb(0 0 0 / 0.65), 0 1px 3px rgb(0 0 0 / 0.4);
   --app-code-bg: #121212;
   --app-code-active-line: #1f1f21;
@@ -191,7 +193,8 @@
   background: var(--app-surface);
   border-color: var(--app-border);
 }
-:root[data-skin="codex"] :is(.workspace-button, .growth-board-group-button, .relation-entry-link, .workspace-icon-button):is(:hover, :focus-visible):not(:disabled) {
+:root[data-skin="codex"] :is(.workspace-button, .growth-board-group-button, .relation-entry-link, .workspace-icon-button, .dev-tools-launcher):is(:hover, :focus-visible):not(:disabled),
+:root[data-skin="codex"] .dev-tools-launcher[aria-expanded="true"] {
   background: var(--app-active);
   border-color: var(--skin-border-strong);
   color: var(--app-accent-text);

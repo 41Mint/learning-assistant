@@ -177,14 +177,14 @@ test('贴左图标侧栏悬停覆盖展开，子页支持刷新和历史记录',
   await expect(topics).toHaveAttribute('aria-current', 'page');
 });
 
-test('侧栏统一主题面板默认跟随系统，宽屏不遮挡正文且可边切页边对比', async ({ page }) => {
+test('侧栏统一外观面板默认跟随系统，宽屏不遮挡正文且可边切页边对比', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.goto('/#today');
   const root = page.locator('html');
   const navigation = page.getByRole('navigation', { name: '主要功能' });
-  const themeButton = navigation.getByRole('button', { name: '切换主题', exact: true });
-  const themePanel = page.getByRole('complementary', { name: '界面主题' });
+  const themeButton = navigation.getByRole('button', { name: '切换外观', exact: true });
+  const themePanel = page.getByRole('complementary', { name: '界面外观' });
   await expect(root).toHaveCSS('color-scheme', 'dark');
   await expect(themeButton).toBeInViewport();
   await page.emulateMedia({ colorScheme: 'light' });
@@ -230,7 +230,7 @@ test('侧栏统一主题面板默认跟随系统，宽屏不遮挡正文且可�
   await expect(root).toHaveAttribute('data-skin', 'terminal');
 
   await themePanel.getByRole('radio', { name: '经典日间' }).click();
-  await themePanel.getByRole('button', { name: '关闭主题面板' }).click();
+  await themePanel.getByRole('button', { name: '关闭外观面板' }).click();
   await expect(themePanel).toBeHidden();
   await expect(themeButton).toBeFocused();
 
@@ -248,7 +248,7 @@ test('侧栏统一主题面板默认跟随系统，宽屏不遮挡正文且可�
   await expect(root).toHaveCSS('color-scheme', 'dark');
 });
 
-test('统一主题面板可切换经典与终端主题，并兼容旧版主题和风格存储键', async ({ page }) => {
+test('统一外观面板可切换经典与终端等风格，并兼容旧版主题和风格存储键', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('seeded-legacy')) {
@@ -260,8 +260,8 @@ test('统一主题面板可切换经典与终端主题，并兼容旧版主题�
   await page.goto('/#today');
   const root = page.locator('html');
   const navigation = page.getByRole('navigation', { name: '主要功能' });
-  const themeButton = navigation.getByRole('button', { name: '切换主题', exact: true });
-  const themePanel = page.getByRole('complementary', { name: '界面主题' });
+  const themeButton = navigation.getByRole('button', { name: '切换外观', exact: true });
+  const themePanel = page.getByRole('complementary', { name: '界面外观' });
 
   await expect(root).toHaveAttribute('data-skin', 'terminal');
   await expect(root).toHaveAttribute('data-theme', 'dark');
@@ -315,14 +315,14 @@ test('统一主题面板可切换经典与终端主题，并兼容旧版主题�
   await expect(root).toHaveCSS('background-color', 'rgb(243, 246, 250)');
 });
 
-test('低高度窄屏的主题按钮在抽屉底部，切换后可继续操作导航', async ({ page }) => {
+test('低高度窄屏的外观按钮在抽屉底部，切换后可继续操作导航', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 380 });
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('/#today');
   const navigation = page.getByRole('navigation', { name: '主要功能' });
   const menu = navigation.getByRole('button', { name: '页面菜单', exact: true });
-  const themeButton = navigation.getByRole('button', { name: '切换主题', exact: true });
-  const themePanel = page.getByRole('complementary', { name: '界面主题' });
+  const themeButton = navigation.getByRole('button', { name: '切换外观', exact: true });
+  const themePanel = page.getByRole('complementary', { name: '界面外观' });
   await expect(themeButton).toBeHidden();
   await menu.click();
   await expect(themeButton).toBeInViewport({ ratio: 1 });

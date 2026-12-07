@@ -134,14 +134,14 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
         <ResourceSearch triggerContent={<><NavIcon path="M16 16l4 4M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" /><span className="app-nav-label">检索</span></>} />
       </div>
       <div className="app-navigation-theme" id="app-navigation-theme">
-        <button ref={themeTrigger} className="app-nav-item" type="button" aria-label="切换主题"
-          title={`界面主题（当前：${currentThemeSummary}）`} aria-expanded={themePanelOpen}
+        <button ref={themeTrigger} className="app-nav-item" type="button" aria-label="切换外观"
+          title={`界面外观（当前：${currentThemeSummary}）`} aria-expanded={themePanelOpen}
           aria-controls="app-theme-panel" onClick={toggleThemePanel}>
-          <NavIcon path={THEME_ICON} /><span className="app-nav-label">主题</span>
+          <NavIcon path={THEME_ICON} /><span className="app-nav-label">外观</span>
         </button>
       </div>
     </nav>
-    <aside ref={themePanel} id="app-theme-panel" className="app-theme-panel" aria-label="界面主题"
+    <aside ref={themePanel} id="app-theme-panel" className="app-theme-panel" aria-label="界面外观"
       data-open={themePanelOpen || undefined} hidden={!themePanelOpen}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
@@ -169,7 +169,7 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
       }}>
       <div className="app-theme-panel-header">
         <div>
-          <h2>界面主题</h2>
+          <h2>界面外观</h2>
           <p className="app-theme-panel-hint">可保持打开，边切页面边对比</p>
         </div>
         <div className="app-theme-panel-actions">
@@ -182,7 +182,7 @@ export default function WorkspaceNavigation({ activePage, activeLabel, growthVie
               <path d={colorScheme === 'dark' ? SUN_ICON : MOON_ICON} />
             </svg>
           </button>
-          <button type="button" className="workspace-icon-button" aria-label="关闭主题面板" title="关闭主题面板"
+          <button type="button" className="workspace-icon-button" aria-label="关闭外观面板" title="关闭外观面板"
             onClick={() => closeThemePanel(true)}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>

@@ -776,9 +776,9 @@ test('日志引用固定代码版本，可预览行号、跳到整段并在新�
   await expect(snapshot.locator('.hljs-number')).toHaveCSS('color', 'rgb(156, 57, 214)');
   await expect(snapshot.locator('[data-code-line="3"] .hljs-property.csharp_')).toHaveText('Samples');
   await expect(snapshot.locator('[data-code-line="2"]')).toHaveCSS('background-color', 'rgb(233, 242, 255)');
-  await page.getByRole('button', { name: '切换主题', exact: true }).click();
-  await page.getByRole('complementary', { name: '界面主题' }).getByRole('radio', { name: '夜间', exact: true }).click();
-  await page.getByRole('button', { name: '关闭主题面板' }).click();
+  await page.getByRole('button', { name: '切换外观', exact: true }).click();
+  await page.getByRole('complementary', { name: '界面外观' }).getByRole('radio', { name: '夜间', exact: true }).click();
+  await page.getByRole('button', { name: '关闭外观面板' }).click();
   await expect(snapshot.locator('pre')).toHaveCSS('background-color', 'rgb(40, 44, 52)');
   await expect(snapshot.locator('.hljs-number')).toHaveCSS('color', 'rgb(198, 120, 221)');
   await expect(snapshot.locator('[data-code-line="3"] .hljs-operator.csharp_')).toHaveText('=>');

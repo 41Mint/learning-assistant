@@ -51,10 +51,10 @@ export default function StudyPlanPeriods({ items, describe, periodActions, perio
                   <div className="study-plan-item-tail">
                     <div className="study-plan-item-meta">
                       {detail.status && <small className="study-plan-muted">{detail.status}</small>}
+                      {item.completed && <small className="study-plan-completed-badge">安排已完成</small>}
+                      {detail.goalLabel && <small className="study-plan-goal-badge">{detail.goalLabel}</small>}
                       <small className="study-plan-kind">{kind}</small>
                       <small className="study-plan-priority" data-priority={priority.id}>{priority.label}优先级</small>
-                      {detail.goalLabel && <small className="study-plan-goal-badge">{detail.goalLabel}</small>}
-                      {item.completed && <small className="study-plan-completed-badge">安排已完成</small>}
                     </div>
                     {actions && <div className="study-plan-item-actions">{actions(item, detail.label)}</div>}
                   </div>

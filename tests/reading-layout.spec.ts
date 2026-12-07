@@ -92,25 +92,25 @@ test('日志从工具栏或右键原位引用词条，保留选区且不创建�
   await expect(page.getByRole('region', { name: '今日学习', exact: true }).getByText(text, { exact: true })).toBeVisible();
 });
 
-test('今日日志的标签与知识点可用键盘或按钮添加并分别移除', async ({ page }) => {
+test('今日日志的标签可用键盘或按钮添加并分别移除', async ({ page }) => {
   await page.goto('/#today');
   const tags = page.getByRole('region', { name: '标签', exact: true });
-  const points = page.getByRole('region', { name: '学到的知识点', exact: true });
   const tag = tags.getByRole('textbox', { name: '标签', exact: true });
   await tag.fill('  小型练习  ');
   await tag.press('Enter');
-  const removeTag = tags.getByRole('button', { name: '移除标签「小型练习」' });
-  await expect(removeTag).toBeVisible();
+  const removeFirst = tags.getByRole('button', { name: '移除标签「小型练习」' });
+  await expect(removeFirst).toBeVisible();
   await expect(tag).toHaveValue('');
-  await points.getByRole('textbox').fill('坐标转换');
-  await points.getByRole('button', { name: '添加学到的知识点' }).click();
-  const removePoint = points.getByRole('button', { name: '移除学到的知识点「坐标转换」' });
-  await expect(removePoint).toBeVisible();
-  await removeTag.click();
-  await expect(removeTag).toHaveCount(0);
-  await expect(removePoint).toBeVisible();
-  await removePoint.click();
-  await expect(removePoint).toHaveCount(0);
+  await tag.fill('坐标转换');
+  await tags.getByRole('button', { name: '添加标签' }).click();
+  const removeSecond = tags.getByRole('button', { name: '移除标签「坐标转换」' });
+  await expect(removeSecond).toBeVisible();
+  await removeFirst.click();
+  await expect(removeFirst).toHaveCount(0);
+  await expect(removeSecond).toBeVisible();
+  await removeSecond.click();
+  await expect(removeSecond).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '学到的知识点', exact: true })).toHaveCount(0);
 });
 
 test('今日和历史日志可双击改标签，保存排序并拒绝空值或重名', async ({ page }) => {

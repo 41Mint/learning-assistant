@@ -26,6 +26,7 @@
   --app-inline-code-bg: #e9eef6;
   --app-markdown-accent: #0b57d0;
   --app-search-match-bg: #feefc3;
+  --app-scrollbar-thumb: #b6c7e2;
   --app-picker-shadow: 0 4px 16px 2px rgb(15 23 42 / 0.1), 0 1px 4px rgb(15 23 42 / 0.06);
   --app-code-bg: #f8fafd;
   --app-code-active-line: #edf2fa;
@@ -52,6 +53,7 @@
   --app-inline-code-bg: #282a2c;
   --app-markdown-accent: #a8c7fa;
   --app-search-match-bg: #fbbc0438;
+  --app-scrollbar-thumb: #4a5568;
   --app-picker-shadow: 0 6px 24px rgb(0 0 0 / 0.55), 0 1px 4px rgb(0 0 0 / 0.35);
   --app-code-bg: #18191b;
   --app-code-active-line: #25272a;

@@ -30,6 +30,7 @@
   --app-inline-code-bg: #ebebe7;
   --app-markdown-accent: #0a74ad;
   --app-search-match-bg: #ffd84d;
+  --app-scrollbar-thumb: #8a9ba4;
   --app-picker-shadow: 0 10px 24px #0000002e;
   --app-code-bg: #f0f0ec;
   --app-code-active-line: #e5e7e2;
@@ -56,6 +57,7 @@
   --app-inline-code-bg: #24262a;
   --app-markdown-accent: #7ccff5;
   --app-search-match-bg: #f2c23055;
+  --app-scrollbar-thumb: #3c505c;
   --app-picker-shadow: 0 10px 26px #000000a0;
   --app-code-bg: #131417;
   --app-code-active-line: #23262c;

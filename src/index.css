@@ -175,7 +175,7 @@ body {
   --app-code-line-marker: var(--app-accent);
   --app-code-emphasized-number: var(--app-code-text);
   --app-search-match-bg: #fde68a;
-  --app-scrollbar-thumb: color-mix(in srgb, var(--app-muted) 72%, var(--app-border));
+  --app-scrollbar-thumb: color-mix(in srgb, var(--app-muted) 56%, var(--app-border));
   --app-picker-shadow: 0 8px 22px #0f172a50;
   --app-detail-action-height: 38px;
   --app-motion-duration: 220ms;
@@ -205,6 +205,7 @@ body {
   --app-code-cited-line: #314365;
   --app-code-line-marker: #61afef;
   --app-code-emphasized-number: #d7dae0;
+  --app-scrollbar-thumb: color-mix(in srgb, var(--app-muted) 52%, var(--app-border));
 }
 @media (forced-colors: none) {
   :root { scrollbar-color: var(--app-scrollbar-thumb) transparent; }
@@ -911,7 +912,7 @@ textarea.markdown-editor-view, .markdown-source-highlight {
 .knowledge-workspace input:not([type="checkbox"]), .knowledge-link-form input { width: 100%; border: 1px solid var(--app-border); border-radius: 6px; padding: 8px 10px; background: var(--app-surface); color: var(--app-text); font-size: 14px; font-weight: 400; }
 .knowledge-muted { color: var(--app-muted); font-size: 13px; line-height: 1.65; }
 .knowledge-chip { border: 1px solid var(--app-border); background: var(--app-bg); color: var(--app-text); border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 13px; margin: 3px 4px 3px 0; }
-.knowledge-directory { display: grid; align-content: start; gap: 6px; max-height: 50dvh; overflow: auto; }
+.knowledge-directory { display: grid; align-content: start; gap: 6px; max-height: 50dvh; overflow: auto; padding-inline-end: 4px; margin-inline-end: -4px; }
 .knowledge-directory details {
   min-width: 0; border: 1px solid var(--app-border); border-radius: var(--skin-radius, 8px);
   overflow: hidden;
@@ -2201,6 +2202,20 @@ details.reference-choices[open] > summary .reference-choices-chevron { transform
 :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="image"]), textarea, select):focus {
   outline: 2px solid transparent; outline-offset: 1px; border-color: var(--app-accent);
   box-shadow: 0 0 0 2px var(--app-focus-glow);
+}
+
+:is(input, textarea):-webkit-autofill,
+:is(input, textarea):-webkit-autofill:is(:hover, :active) {
+  -webkit-text-fill-color: var(--app-text);
+  caret-color: var(--app-text);
+  box-shadow: 0 0 0 1000px var(--app-surface) inset;
+  transition: background-color 99999s ease-out;
+}
+:is(input, textarea):-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--app-text);
+  caret-color: var(--app-text);
+  box-shadow: 0 0 0 1000px var(--app-surface) inset, 0 0 0 2px var(--app-focus-glow);
+  transition: background-color 99999s ease-out;
 }
 
 @media (forced-colors: none) {

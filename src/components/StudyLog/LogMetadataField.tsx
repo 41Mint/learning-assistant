@@ -48,7 +48,7 @@ export default function LogMetadataField({ label, sectionLabel = label, placehol
   return <section className="log-metadata-field" aria-label={sectionLabel}>
     <label htmlFor={id}>{label}</label>
     {items.length > 0 && <ul className="log-chips" aria-label={label}>{items.map((item) => <li className="log-chip" key={item}>
-      {editing?.item === item ? <input type="text" className="workspace-input log-chip-input"
+      {editing?.item === item ? <input type="text" className="workspace-input log-chip-input" autoComplete="off"
         aria-label={`编辑${label}「${item}」`} aria-invalid={Boolean(error)}
         aria-describedby={error ? id + '-error' : undefined}
         autoFocus value={editing.draft} onFocus={(event) => event.currentTarget.select()}
@@ -83,12 +83,12 @@ export default function LogMetadataField({ label, sectionLabel = label, placehol
       <button className="log-chip-remove" type="button" aria-label={`移除${label}「${item}」`}
         onClick={() => modify(() => onRemove(item))}>×</button>
     </li>)}</ul>}
-    <form className="log-metadata-form" data-preserves-on-navigation onSubmit={(event) => {
+    <form className="log-metadata-form" autoComplete="off" data-preserves-on-navigation onSubmit={(event) => {
       event.preventDefault();
       const text = value.trim();
       if (text) modify(() => { onAdd(text); setValue(''); });
     }}>
-      <input id={id} className="workspace-input" type="text" value={value} placeholder={placeholder}
+      <input id={id} className="workspace-input" type="text" autoComplete="off" value={value} placeholder={placeholder}
         onChange={(event) => setValue(event.target.value)} />
       <button type="submit" className="workspace-button" disabled={!value.trim()} aria-label={`添加${label}`}>添加</button>
     </form>

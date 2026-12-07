@@ -20,8 +20,6 @@ export default function StudyLog({ draft, setDraft }: LogEditingProps) {
     addTag,
     removeTag,
     renameTag,
-    addKnowledgePoint,
-    removeKnowledgePoint,
   } = useStudyLogStore();
 
   const [message, setMessage] = useState('');
@@ -77,8 +75,11 @@ export default function StudyLog({ draft, setDraft }: LogEditingProps) {
         <div className="log-metadata">
           <LogMetadataField key={currentLog.id} label="标签" placeholder="例如 Unity、C#、算法" items={currentLog.tags}
             onAdd={addTag} onRemove={removeTag} onRename={(previous, next) => renameTag(currentLog.id, previous, next)} />
-          <LogMetadataField label="学到的知识点" placeholder="添加学到的知识点" items={currentLog.knowledgePoints}
-            onAdd={addKnowledgePoint} onRemove={removeKnowledgePoint} />
+          {currentLog.knowledgePoints.length > 0 && (
+            <ul className="log-chips history-log-chips" aria-label="学到的知识点">
+              {currentLog.knowledgePoints.map((point) => <li className="log-chip" key={point}><span>{point}</span></li>)}
+            </ul>
+          )}
         </div>
       </div>
     </div>
