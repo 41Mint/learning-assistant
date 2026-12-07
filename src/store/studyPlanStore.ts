@@ -6,7 +6,8 @@ import { isTrashedLog, logsWithTaskLinks, readStoredLogs } from '../utils/studyL
 import type { StoredStudyLog } from '../utils/studyLogs';
 import { planTargetKey, readStudyPlan, validateStudyPlan } from '../utils/studyPlan';
 import type { StudyPeriod, StudyPlanFields, StudyPlanItem, StudyPlanTarget } from '../utils/studyPlan';
-import { useCurrentGoalStore } from './currentGoalStore';
+import { isGoalForPlanItem, readCurrentGoal, useCurrentGoalStore } from './currentGoalStore';
+import type { CurrentGoal } from './currentGoalStore';
 import { prepareExerciseEdit, readGrowth, useGrowthStore } from './growthStore';
 import { usePomodoroStore } from './pomodoroStore';
 import { useStudyLogStore } from './studyLogStore';
@@ -26,6 +27,8 @@ interface StudyPlanStore {
   error: string;
   loadPlan: () => void;
   saveItem: (request: StudyPlanSave) => StudyPlanItem;
+  selectItem: (item: StudyPlanItem) => void;
+  setItemCompleted: (item: StudyPlanItem, completed: boolean) => void;
   moveItem: (item: StudyPlanItem, period: StudyPeriod) => void;
   removeItem: (item: StudyPlanItem) => void;
 }
@@ -33,11 +36,21 @@ interface StudyPlanStore {
 function findItem(items: StudyPlanItem[], expected: StudyPlanItem): StudyPlanItem {
   const item = items.find(({ id }) => id === expected.id);
   if (!item || item.date !== expected.date || item.period !== expected.period
-    || item.note !== expected.note || item.priority !== expected.priority
+    || item.note !== expected.note || item.priority !== expected.priority || Boolean(item.completed) !== Boolean(expected.completed)
     || planTargetKey(item.target) !== planTargetKey(expected.target) || item.target.label !== expected.target.label) {
     throw new Error('这项安排已更新，请核对后再试。');
   }
   return item;
+}
+
+function checkPlanGoalDate(date: string) {
+  if (date !== getTodayDate()) throw new Error('只能将当天的安排设为学习目标。');
+  if (usePomodoroStore.getState().isRunning) throw new Error('暂停计时后可切换学习目标。');
+}
+
+function detachPlanGoal(item: StudyPlanItem): CurrentGoal | undefined {
+  const goal = readCurrentGoal();
+  if (goal && isGoalForPlanItem(goal, item)) return { type: goal.type, id: goal.id, label: goal.label };
 }
 
 function cleanFields(fields: StudyPlanFields): StudyPlanFields {
@@ -81,11 +94,11 @@ interface StudyPlanChanges {
   tasks?: LearningTask[];
   growth?: GrowthData;
   logs?: StoredStudyLog[];
-  goal?: StudyPlanTarget;
+  goal?: CurrentGoal;
 }
 
-function planChanges({ target, newTasks, newExercise }: PreparedSource, { logLink, fields, setGoal }: StudyPlanSave): StudyPlanChanges {
-  const changes: StudyPlanChanges = { tasks: newTasks, goal: setGoal ? target : undefined };
+function planChanges({ target, newTasks, newExercise }: PreparedSource, { logLink, fields }: StudyPlanSave): StudyPlanChanges {
+  const changes: StudyPlanChanges = { tasks: newTasks };
   if (logLink) {
     if (target.type !== 'task') throw new Error('任务安排支持关联当日日志。');
     const log = readStoredLogs().find((entry) => entry.id === logLink.id && entry.date === fields.date && !isTrashedLog(entry));
@@ -133,16 +146,38 @@ export const useStudyPlanStore = create<StudyPlanStore>((set) => {
     saveItem: (request) => {
       const items = readStudyPlan();
       const original = request.item && findItem(items, request.item);
-      if (request.setGoal && (request.fields.date !== getTodayDate() || usePomodoroStore.getState().isRunning)) {
-        throw new Error('暂停计时后可将今天的安排设为学习目标。');
-      }
+      if (request.setGoal) checkPlanGoalDate(request.fields.date);
       const source = request.item ? { target: request.item.target } : request.source;
       const prepared = original && !request.logLink && !request.setGoal ? { target: original.target }
         : prepareSource(source, Boolean(original && (!request.setGoal || original.target.type === 'growth-card')));
-      const item = { ...cleanFields(request.fields), id: original?.id ?? generateId(), target: original?.target ?? prepared.target };
+      const item = { ...original, ...cleanFields(request.fields), id: original?.id ?? generateId(), target: original?.target ?? prepared.target };
       const next = original ? items.map((candidate) => candidate.id === item.id ? item : candidate) : [...items, item];
-      save(next, planChanges(prepared, request));
+      const changes = planChanges(prepared, request);
+      if (request.setGoal) changes.goal = { ...prepared.target, planItemId: item.id };
+      else if (original && original.date !== item.date) changes.goal = detachPlanGoal(original);
+      save(next, changes);
       return item;
+    },
+    selectItem: (expected) => {
+      const item = findItem(readStudyPlan(), expected);
+      checkPlanGoalDate(item.date);
+      const { target } = prepareSource({ target: item.target }, item.target.type === 'growth-card');
+      const goal = { ...target, planItemId: item.id };
+      try {
+        localStorage.setItem(STORAGE_KEYS.CURRENT_GOAL, JSON.stringify({ version: 2, goal }));
+      } catch {
+        throw new Error('当前安排保存失败，请检查浏览器存储后重试。');
+      }
+      useCurrentGoalStore.setState({ goal, isLoaded: true });
+    },
+    setItemCompleted: (expected, completed) => {
+      const items = readStudyPlan();
+      const item = findItem(items, expected);
+      if (item.date !== getTodayDate() || !isGoalForPlanItem(readCurrentGoal(), item)) {
+        throw new Error('当前安排已变更，请重新选择。');
+      }
+      if (Boolean(item.completed) === completed) return;
+      save(items.map((candidate) => candidate.id === item.id ? { ...item, completed } : candidate));
     },
     moveItem: (expected, period) => {
       const items = readStudyPlan();
@@ -153,7 +188,7 @@ export const useStudyPlanStore = create<StudyPlanStore>((set) => {
     removeItem: (expected) => {
       const items = readStudyPlan();
       const item = findItem(items, expected);
-      save(items.filter(({ id }) => id !== item.id));
+      save(items.filter(({ id }) => id !== item.id), { goal: detachPlanGoal(item) });
     },
   };
 });

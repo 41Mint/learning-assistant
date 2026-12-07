@@ -1,11 +1,17 @@
 import { create } from 'zustand';
 import { readSkillTree } from '../utils/skillPathStorage';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../utils/storage';
+import type { StudyPlanItem } from '../utils/studyPlan';
 
 export interface CurrentGoal {
   type: 'skill' | 'task' | 'practice' | 'growth-card';
   id: string;
   label: string;
+  planItemId?: string;
+}
+
+export function isGoalForPlanItem(goal: CurrentGoal | null, item: StudyPlanItem): boolean {
+  return goal?.planItemId === item.id && goal.type === item.target.type && goal.id === item.target.id;
 }
 
 interface CurrentGoalStorageV1 {

@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import { useCurrentGoalStore } from '../../store/currentGoalStore';
+import { isGoalForPlanItem, useCurrentGoalStore } from '../../store/currentGoalStore';
 import { usePomodoroStore } from '../../store/pomodoroStore';
 import { useStudyLogStore } from '../../store/studyLogStore';
 import { useStudyPlanStore } from '../../store/studyPlanStore';
@@ -25,11 +25,10 @@ interface EditorRequest {
 }
 
 export default function StudyPlanPage({ date }: { date: string }) {
-  const { items, error, moveItem, removeItem } = useStudyPlanStore();
+  const { items, error, selectItem, moveItem, removeItem } = useStudyPlanStore();
   const dayLog = useStudyLogStore((state) => state.logs.find((log) => log.date === date));
   const setLogTasks = useStudyLogStore((state) => state.setLogTasks);
   const currentGoal = useCurrentGoalStore((state) => state.goal);
-  const setCurrentGoal = useCurrentGoalStore((state) => state.setCurrentGoal);
   const clearCurrentGoal = useCurrentGoalStore((state) => state.clearCurrentGoal);
   const running = usePomodoroStore((state) => state.isRunning);
   const sources = useStudyPlanSources();
@@ -99,20 +98,19 @@ export default function StudyPlanPage({ date }: { date: string }) {
       setActionError(problem instanceof Error ? problem.message : '无法更新日志关联，请重试。');
     }
   };
-  const toggleGoal = (item: StudyPlanItem, label: string) => {
+  const toggleGoal = (item: StudyPlanItem) => {
     setNotice('');
     setActionError('');
     if (running) {
       setActionError('暂停计时后可切换学习目标。');
       return;
     }
-    const active = currentGoal?.type === item.target.type && currentGoal.id === item.target.id;
     try {
-      if (active) {
+      if (isGoalForPlanItem(currentGoal, item)) {
         clearCurrentGoal();
         setNotice(item.target.type === 'task' ? '已取消学习目标。' : '已取消练习参考。');
       } else {
-        setCurrentGoal({ type: item.target.type, id: item.target.id, label });
+        selectItem(item);
         setNotice(item.target.type === 'task' ? '已设为学习目标。' : '已用作练习参考。');
       }
     } catch (problem) {
@@ -124,7 +122,7 @@ export default function StudyPlanPage({ date }: { date: string }) {
   const newEditorId = (period: StudyPeriod) => `${editorId}-new-${period}`;
   const itemEditorId = (item: StudyPlanItem) => `${editorId}-edit-${item.id}`;
   const isCurrentGoal = (item: StudyPlanItem) =>
-    date === today && currentGoal?.type === item.target.type && currentGoal.id === item.target.id;
+    date === today && isGoalForPlanItem(currentGoal, item);
 
   return <section className="module-card study-plan-page" ref={page} aria-label="按日学习安排">
     <div className="study-plan-heading">
@@ -202,7 +200,7 @@ export default function StudyPlanPage({ date }: { date: string }) {
           checked: goalActive,
           disabled: running,
           hint: running ? '计时中' : undefined,
-          onToggle: () => toggleGoal(item, source.target.label),
+          onToggle: () => toggleGoal(item),
         });
       }
       return <StudyPlanMenu label={label} sourceHref={source?.href} disabled={Boolean(error)} toggles={toggles}

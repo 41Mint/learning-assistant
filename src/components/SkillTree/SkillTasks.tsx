@@ -68,7 +68,7 @@ export default function SkillTasks({ skillId, focusedTaskId }: SkillTasksProps) 
   const saveEditing = (id: string, title: string, description: string) => {
     updateTask(id, title, description);
     if (goal?.type === 'task' && goal.id === id) {
-      setCurrentGoal({ type: 'task', id, label: title });
+      setCurrentGoal({ ...goal, label: title });
     }
     setEditingTaskId(null);
   };

@@ -8,6 +8,21 @@ export interface StudyPlanQuickToggle {
   onToggle: () => void;
 }
 
+function positionMenu(panel: HTMLDivElement, button: HTMLButtonElement) {
+  if (!panel.matches(':popover-open')) return;
+  const anchor = button.getBoundingClientRect();
+  if (!anchor.width || anchor.bottom <= 0 || anchor.top >= window.innerHeight) {
+    panel.hidePopover();
+    return;
+  }
+  const edge = 8;
+  const left = Math.max(edge, Math.min(anchor.right - panel.offsetWidth, window.innerWidth - panel.offsetWidth - edge));
+  const top = anchor.bottom + panel.offsetHeight + edge <= window.innerHeight
+    ? anchor.bottom + 4 : Math.max(edge, anchor.top - panel.offsetHeight - 4);
+  panel.style.left = `${left}px`;
+  panel.style.top = `${top}px`;
+}
+
 export default function StudyPlanMenu({ label, sourceHref, disabled, toggles = [], onEdit, onRemove }: {
   label: string;
   sourceHref?: string;
@@ -23,12 +38,14 @@ export default function StudyPlanMenu({ label, sourceHref, disabled, toggles = [
   useEffect(() => {
     if (!open) return;
     const panel = menu.current;
-    const dismiss = () => panel?.hidePopover();
-    window.addEventListener('resize', dismiss);
-    window.addEventListener('scroll', dismiss, true);
+    const button = trigger.current;
+    if (!panel || !button) return;
+    const follow = () => positionMenu(panel, button);
+    window.addEventListener('resize', follow);
+    window.addEventListener('scroll', follow, true);
     return () => {
-      window.removeEventListener('resize', dismiss);
-      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', follow);
+      window.removeEventListener('scroll', follow, true);
     };
   }, [open]);
 
@@ -44,13 +61,7 @@ export default function StudyPlanMenu({ label, sourceHref, disabled, toggles = [
       return;
     }
     panel.showPopover({ source: button });
-    const anchor = button.getBoundingClientRect();
-    const edge = 8;
-    const left = Math.max(edge, Math.min(anchor.right - panel.offsetWidth, window.innerWidth - panel.offsetWidth - edge));
-    const top = anchor.bottom + panel.offsetHeight + edge <= window.innerHeight
-      ? anchor.bottom + 4 : Math.max(edge, anchor.top - panel.offsetHeight - 4);
-    panel.style.left = `${left}px`;
-    panel.style.top = `${top}px`;
+    positionMenu(panel, button);
     panel.querySelector<HTMLElement>('button:enabled, a')?.focus({ preventScroll: true });
   };
   return <>

@@ -101,7 +101,9 @@ export function parseBackup(value: unknown): BackupFile {
   if (currentGoal && !(
     currentGoal.version === 1 && (currentGoal.skillId === null || typeof currentGoal.skillId === 'string')
     || currentGoal.version === 2 && (currentGoal.goal === null || isRecord(currentGoal.goal)
-      && ['skill', 'task', 'practice', 'growth-card'].includes(String(currentGoal.goal.type)) && typeof currentGoal.goal.id === 'string' && typeof currentGoal.goal.label === 'string')
+      && ['skill', 'task', 'practice', 'growth-card'].includes(String(currentGoal.goal.type))
+      && typeof currentGoal.goal.id === 'string' && typeof currentGoal.goal.label === 'string'
+      && (currentGoal.goal.planItemId === undefined || (typeof currentGoal.goal.planItemId === 'string' && Boolean(currentGoal.goal.planItemId.trim()))))
   )) throw new Error('学习目标或练习参考格式不正确。');
   const streak = optionalRecord(raw.streak);
   if (streak && (!number(streak.currentStreak) || !number(streak.longestStreak) || !number(streak.totalDays)

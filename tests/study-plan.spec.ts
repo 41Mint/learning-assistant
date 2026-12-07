@@ -116,6 +116,177 @@ test('时段内展开安排，按优先级排列并拖到另一时段，可从�
   await expect(today.locator('.timer-goal')).toContainText('练习参考');
 });
 
+test('计时器按安排顺序切换，同一任务的两次安排可分别完成并备份恢复', async ({ page, browser }) => {
+  await page.goto(DEMO + '#study-plan');
+  const plan = page.getByRole('region', { name: '按日学习安排' });
+  const date = await plan.getByLabel('安排日期').inputValue();
+  const morning = plan.getByRole('region', { name: '上午' });
+  const afternoon = plan.getByRole('region', { name: '下午' });
+  const evening = plan.getByRole('region', { name: '晚上' });
+
+  const first = await choosePlanItem(morning, TASK, '任务');
+  await first.getByRole('checkbox', { name: '设为目标' }).check();
+  await first.getByRole('button', { name: '保存安排' }).click();
+  const later = await choosePlanItem(evening, TASK, '任务');
+  await later.getByRole('combobox', { name: '优先级' }).selectOption('high');
+  await later.getByRole('button', { name: '保存安排' }).click();
+  const exercise = await choosePlanItem(afternoon, EXERCISE);
+  await exercise.getByRole('button', { name: '保存安排' }).click();
+  await expect(morning.getByText('当前目标', { exact: true })).toBeVisible();
+  await expect(evening.getByText('当前目标', { exact: true })).toHaveCount(0);
+  const eveningId = await evening.locator('[data-plan-item]').getAttribute('data-plan-item');
+  await plan.getByRole('link', { name: '返回今日学习', exact: true }).click();
+
+  const today = page.getByRole('region', { name: '今日学习', exact: true });
+  const current = today.getByRole('group', { name: '当前安排', exact: true });
+  const next = today.getByRole('group', { name: '下一条安排', exact: true });
+  const mark = current.getByRole('button', { name: '标记完成', exact: true });
+  const switchNext = next.getByRole('button', { name: '切换到下一条' });
+  const switchPrevious = current.getByRole('button', { name: '切换到上一条' });
+  const done = current.getByText('安排已完成', { exact: true });
+  const start = today.getByRole('button', { name: '▶️ 开始', exact: true });
+  const pause = today.getByRole('button', { name: '⏸️ 暂停', exact: true });
+  const timer = today.getByTestId('timer-display');
+  await expect(current).toContainText('上午');
+  await expect(current).toContainText(TASK);
+  await expect(switchPrevious).toHaveCount(0);
+  await expect(next).toContainText(EXERCISE);
+  await expect(next).toContainText('下午');
+  await start.click();
+  await expect(switchNext).toBeDisabled();
+
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'learning-assistant-demo:study-plan') {
+        Storage.prototype.setItem = write;
+        throw new Error('模拟存储空间不足');
+      }
+      write.call(this, key, value);
+    };
+  });
+  await mark.click();
+  await expect(today.getByRole('alert')).toContainText('学习安排保存失败');
+  await expect(done).toHaveCount(0);
+  await mark.click();
+  await expect(done).toBeVisible();
+  await expect(pause).toBeVisible();
+  await current.getByRole('button', { name: '撤销完成' }).click();
+  await expect(done).toHaveCount(0);
+  await mark.click();
+  await pause.click();
+  const pausedTime = await timer.textContent();
+  await switchNext.click();
+  await expect(current).toContainText(EXERCISE);
+  await expect(current).toContainText('练习参考');
+  await expect(next).toContainText('晚上');
+  await expect(next).toContainText(TASK);
+  await expect(timer).toHaveText(pausedTime!);
+  await expect(start).toBeFocused();
+
+  await mark.click();
+  await switchNext.click();
+  await expect(current).toContainText('晚上');
+  await expect(current).toContainText(TASK);
+  await expect(done).toHaveCount(0);
+  await expect(next).toHaveCount(0);
+  await start.click();
+  await expect(switchPrevious).toBeDisabled();
+  await pause.click();
+  const timeBeforePrevious = await timer.textContent();
+  await switchPrevious.click();
+  await expect(current).toContainText(EXERCISE);
+  await expect(done).toBeVisible();
+  await switchPrevious.click();
+  await expect(current).toContainText('上午');
+  await expect(done).toBeVisible();
+  await expect(switchPrevious).toHaveCount(0);
+  await expect(timer).toHaveText(timeBeforePrevious!);
+  await switchNext.click();
+  await expect(current).toContainText('晚上');
+  await expect(done).toHaveCount(0);
+  await page.reload();
+  await expect(current).toContainText('晚上');
+  await expect(done).toHaveCount(0);
+
+  await page.goto(DEMO + '#data');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: '导出完整备份' }).click();
+  const backupFile = await readFile((await (await download).path())!);
+  const backup = JSON.parse(backupFile.toString('utf8'));
+  expect(backup.version).toBe(11);
+  expect(backup.data.currentGoal.goal).toMatchObject({ planItemId: eveningId, label: TASK });
+  expect(backup.data.tasks.find((task: { title: string }) => task.title === TASK).completed).toBe(false);
+  const context = await browser.newContext();
+  try {
+    const restored = await context.newPage();
+    await restored.goto('/#data');
+    await restored.getByLabel('选择备份文件').setInputFiles({
+      name: '学习完成备份.json', mimeType: 'application/json', buffer: backupFile,
+    });
+    await expect(restored.getByText('3 项学习安排。')).toBeVisible();
+    await Promise.all([restored.waitForEvent('load'), restored.getByRole('button', { name: '确认恢复并刷新' }).click()]);
+    await restored.goto('/#history/' + date);
+    const restoredPlan = restored.getByRole('region', { name: '当天学习安排' });
+    await expect(restoredPlan.getByRole('region', { name: '上午' })).toContainText('安排已完成');
+    await expect(restoredPlan.getByRole('region', { name: '下午' })).toContainText('安排已完成');
+    await expect(restoredPlan.getByRole('region', { name: '晚上' })).not.toContainText('安排已完成');
+  } finally {
+    await context.close();
+  }
+});
+
+test('从当前练习安排记录和追加实践，取消返回计时器', async ({ page }) => {
+  await page.goto(DEMO + '#study-plan');
+  const plan = page.getByRole('region', { name: '按日学习安排' });
+  const date = await plan.getByLabel('安排日期').inputValue();
+  const morning = plan.getByRole('region', { name: '上午' });
+  const exercise = await choosePlanItem(morning, EXERCISE);
+  await exercise.getByRole('checkbox', { name: '用作练习参考' }).check();
+  await exercise.getByRole('button', { name: '保存安排' }).click();
+  await plan.getByRole('link', { name: '返回今日学习', exact: true }).click();
+
+  const today = page.getByRole('region', { name: '今日学习', exact: true });
+  const current = today.getByRole('group', { name: '当前安排', exact: true });
+  const record = current.getByRole('button', { name: '记录实践', exact: true });
+  const append = current.getByRole('button', { name: '追加实践', exact: true });
+  const back = page.getByRole('link', { name: /返回计时器/ });
+  const form = page.getByRole('form', { name: '实践记录表单' });
+  const note = form.getByLabel('这次做了什么（可选）');
+  const detail = page.getByRole('article', { name: EXERCISE, exact: true });
+  const firstNote = '比较原资源与场景中的实例大小。';
+  const secondNote = '修改源资源，核对已有覆盖值是否保留。';
+  await today.getByRole('button', { name: '▶️ 开始', exact: true }).click();
+  await record.click();
+  await expect(back).toContainText('学习中');
+  await expect(form.getByLabel('成果名称', { exact: true })).toHaveValue(EXERCISE);
+  await expect(form.getByLabel('实践日期', { exact: true })).toHaveValue(date);
+  await note.fill('这条草稿将取消。');
+  await back.click();
+  await record.click();
+  await expect(note).toHaveValue('这条草稿将取消。');
+  await form.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(page).toHaveURL(/#today$/);
+  await expect(record).toBeFocused();
+  await expect(today.getByRole('button', { name: '⏸️ 暂停', exact: true })).toBeVisible();
+
+  await record.click();
+  await expect(note).toHaveValue('');
+  await note.fill(firstNote);
+  await form.getByRole('button', { name: '保存实践', exact: true }).click();
+  await expect(detail).toContainText('1 次实践');
+  await expect(detail).toContainText(firstNote);
+  await back.click();
+  await expect(current).toContainText(EXERCISE);
+  await expect(current.getByRole('button', { name: '标记完成', exact: true })).toBeVisible();
+  await append.click();
+  await note.fill(secondNote);
+  await form.getByRole('button', { name: '保存实践', exact: true }).click();
+  await expect(detail).toContainText('2 次实践');
+  await expect(detail).toContainText(firstNote);
+  await expect(detail).toContainText(secondNote);
+});
+
 test('窄屏跨日改期保留原安排、备注和优先级，可从历史回顾查看并备份恢复', async ({ page, browser }) => {
   const originalDate = '2024-02-29';
   const date = '2024-03-01';

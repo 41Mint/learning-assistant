@@ -14,7 +14,8 @@ import RelationsWorkspace from './components/Relations/RelationsWorkspace';
 import KnowledgeNetwork from './components/Relations/KnowledgeNetwork';
 import AssistantDock from './components/Assistant/AssistantDock';
 import type { AssistantStart } from './components/Assistant/AssistantGuide';
-import type { GrowthDraft } from './components/Growth/GrowthPracticeForm';
+import { createPracticeDraft } from './components/Growth/growthPracticeDraft';
+import type { GrowthDraft } from './components/Growth/growthPracticeDraft';
 import type { GrowthExerciseDraft } from './components/Growth/GrowthExerciseForm';
 import type { SavedExercise } from './types';
 import type { LogSectionDraft } from './components/StudyLog/LogContentEditor';
@@ -26,7 +27,7 @@ import { useStudyPlanStore } from './store/studyPlanStore';
 import { useStreakStore } from './store/streakStore';
 import { useCurrentGoalStore } from './store/currentGoalStore';
 import { useGrowthStore } from './store/growthStore';
-import { growthBoardHref, readWorkspaceHash, useWorkspaceStore } from './store/workspaceStore';
+import { exerciseHref, growthBoardHref, growthOutcomeHref, readWorkspaceHash, useWorkspaceStore } from './store/workspaceStore';
 import { IS_TEST_WORKSPACE } from './utils/workspaceMode';
 import { generateId, STORAGE_KEYS } from './utils/storage';
 import { GROWTH_PRESETS } from './data/growthPresets';
@@ -150,6 +151,25 @@ function App() {
     window.location.hash = page;
     enterPage(page);
   };
+  const recordPlannedPractice = (cardId: string, trigger: HTMLButtonElement) => {
+    const resume = growthDraft?.outcome.id === cardId && Boolean(growthDraft.onCancel);
+    if (exerciseDraft || (growthDraft && !resume)) throw new Error('请先保存或取消成长记录中正在编辑的表单。');
+    const growth = useGrowthStore.getState();
+    if (!growth.isLoaded || growth.error) throw new Error(growth.error || '成长记录正在加载。');
+    const outcome = growth.outcomes.find(({ id }) => id === cardId);
+    const card = outcome ?? growthExercises(growth).find(({ id }) => id === cardId);
+    if (!card) throw new Error('这项练习已不可用。');
+    if (!resume) setGrowthDraft({
+      ...createPracticeDraft(card),
+      onCancel: () => {
+        window.location.assign('#today');
+        enterPage('today');
+        window.requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
+      },
+    });
+    window.location.assign(outcome ? growthOutcomeHref(cardId) : exerciseHref(cardId));
+    enterPage('path');
+  };
   const recordRecommendation = ({ id, title, domains, action, sources }: SavedExercise, targetGroupId?: string) => {
     const { outcomes, exercises, hiddenPresetIds, groups } = useGrowthStore.getState();
     const saved = outcomes.find((item) => item.id === id || normalizedName(item.title) === normalizedName(title));
@@ -198,7 +218,7 @@ function App() {
       <main>
         {/* 保留各模块挂载，切换入口时维持计时、日期选择和未保存草稿。 */}
         <section id="today" className="workspace-panel today-layout" aria-label="今日学习" hidden={activePage !== 'today'} data-editing={Boolean(todayDraft) || undefined}>
-          <Pomodoro />
+          <Pomodoro onRecordPractice={recordPlannedPractice} />
           <StudyLog draft={todayDraft} setDraft={setTodayDraft} />
         </section>
         <section id="path" className="workspace-panel" aria-label="成长记录" hidden={activePage !== 'path'}>

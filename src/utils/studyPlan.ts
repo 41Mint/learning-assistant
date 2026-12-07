@@ -32,6 +32,16 @@ export interface StudyPlanFields {
 export interface StudyPlanItem extends StudyPlanFields {
   id: string;
   target: StudyPlanTarget;
+  completed?: boolean;
+}
+
+export function studyPlanPriorityIndex(item: StudyPlanItem) {
+  return STUDY_PRIORITIES.findIndex(({ id }) => id === (item.priority ?? 'normal'));
+}
+
+export function orderStudyPlanItems(items: readonly StudyPlanItem[]): StudyPlanItem[] {
+  return STUDY_PERIODS.flatMap(({ id }) => items.filter(({ period }) => period === id)
+    .sort((first, second) => studyPlanPriorityIndex(first) - studyPlanPriorityIndex(second)));
 }
 
 function nonempty(value: unknown): value is string {
@@ -51,6 +61,7 @@ function isPlanItem(value: unknown): value is StudyPlanItem {
     && 'period' in value && STUDY_PERIODS.some(({ id }) => id === value.period)
     && (!('note' in value) || value.note === undefined || typeof value.note === 'string')
     && (!('priority' in value) || value.priority === undefined || STUDY_PRIORITIES.some(({ id }) => id === value.priority))
+    && (!('completed' in value) || value.completed === undefined || typeof value.completed === 'boolean')
     && 'target' in value && isPlanTarget(value.target);
 }
 

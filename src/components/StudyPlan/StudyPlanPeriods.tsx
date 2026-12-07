@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { STUDY_PERIODS, STUDY_PRIORITIES } from '../../utils/studyPlan';
+import { orderStudyPlanItems, studyPlanPriorityIndex, STUDY_PERIODS, STUDY_PRIORITIES } from '../../utils/studyPlan';
 import type { StudyPeriod, StudyPlanItem } from '../../utils/studyPlan';
 import type useStudyPlanDrag from './useStudyPlanDrag';
 
@@ -7,10 +7,6 @@ export interface PlanItemDetails {
   label: string;
   status?: string;
   goalLabel?: string;
-}
-
-function priorityIndex(item: StudyPlanItem) {
-  return STUDY_PRIORITIES.findIndex(({ id }) => id === (item.priority ?? 'normal'));
 }
 
 export default function StudyPlanPeriods({ items, describe, periodActions, periodEditor, itemTitle, itemEditor, actions, drag }: {
@@ -23,9 +19,10 @@ export default function StudyPlanPeriods({ items, describe, periodActions, perio
   actions?: (item: StudyPlanItem, label: string) => ReactNode;
   drag?: ReturnType<typeof useStudyPlanDrag>;
 }) {
+  const ordered = orderStudyPlanItems(items);
   return <div className="study-plan-periods">
     {STUDY_PERIODS.map(({ id, label }) => {
-      const planned = items.filter(({ period }) => period === id).sort((first, second) => priorityIndex(first) - priorityIndex(second));
+      const planned = ordered.filter(({ period }) => period === id);
       if (!periodActions && !planned.length) return null;
       const isDropTarget = drag?.dropTarget === id;
       return <section className="study-plan-period" aria-label={label} key={id} {...drag?.periodProps(id)}>
@@ -41,7 +38,7 @@ export default function StudyPlanPeriods({ items, describe, periodActions, perio
           {planned.map((item) => {
             const detail = describe?.(item) ?? { label: item.target.label };
             const kind = item.target.type === 'task' ? '任务' : '练习';
-            const priority = STUDY_PRIORITIES[priorityIndex(item)];
+            const priority = STUDY_PRIORITIES[studyPlanPriorityIndex(item)];
             return <li key={item.id} className="study-plan-item-slot" data-plan-item={item.id}
               data-dragging={drag?.draggingId === item.id || undefined}>
               <div className="study-plan-item" {...drag?.rowProps(item)}>
@@ -57,6 +54,7 @@ export default function StudyPlanPeriods({ items, describe, periodActions, perio
                       <small className="study-plan-kind">{kind}</small>
                       <small className="study-plan-priority" data-priority={priority.id}>{priority.label}优先级</small>
                       {detail.goalLabel && <small className="study-plan-goal-badge">{detail.goalLabel}</small>}
+                      {item.completed && <small className="study-plan-completed-badge">安排已完成</small>}
                     </div>
                     {actions && <div className="study-plan-item-actions">{actions(item, detail.label)}</div>}
                   </div>

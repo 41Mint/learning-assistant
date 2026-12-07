@@ -3,7 +3,6 @@ import { useGrowthStore } from '../../store/growthStore';
 import { useKnowledgeStore } from '../../store/knowledgeStore';
 import { useProjectCodeStore } from '../../store/projectCodeStore';
 import { useStudyLogStore } from '../../store/studyLogStore';
-import type { GrowthOutcome, GrowthPractice, SavedExercise } from '../../types';
 import { logLabel } from '../../utils/growth';
 import { withGrowthDomain } from '../../utils/growthDomains';
 import { codeVersionLabel, practiceCodeIds } from '../../utils/projectCode';
@@ -13,15 +12,7 @@ import DatePicker from '../common/DatePicker';
 import FocusEditor from '../common/FocusEditor';
 import ReferenceChoices from '../common/ReferenceChoices';
 import GrowthDomainFields from './GrowthDomainFields';
-
-export interface GrowthDraft {
-  outcome: Omit<GrowthOutcome, 'practices'>;
-  practice?: GrowthPractice;
-  preset: boolean;
-  suggestedSources?: Pick<GrowthPractice, 'logIds' | 'entryIds' | 'codeVersionIds'>;
-  groupId?: string;
-  exercise?: SavedExercise;
-}
+import type { GrowthDraft } from './growthPracticeDraft';
 
 export default function GrowthPracticeForm({ draft, onClose }: { draft: GrowthDraft; onClose: (savedId?: string) => void }) {
   const practiceDateId = useId();

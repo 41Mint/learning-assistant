@@ -32,7 +32,8 @@ import GrowthFolder from './GrowthFolder';
 import GrowthContextMenu from './GrowthContextMenu';
 import type { GrowthMenu } from './GrowthContextMenu';
 import type { GrowthCardAction } from './GrowthCard';
-import type { GrowthDraft } from './GrowthPracticeForm';
+import { createPracticeDraft } from './growthPracticeDraft';
+import type { GrowthDraft } from './growthPracticeDraft';
 import { AssistantSlots } from '../Assistant/assistantSlots';
 import type { AssistantGrowthSelection } from '../Assistant/assistantSlots';
 
@@ -225,8 +226,7 @@ export default function GrowthWorkspace({ active, draft, setDraft, exerciseDraft
     } });
   };
   const recordExercise = (exercise: SavedExercise, trigger: HTMLButtonElement) => {
-    begin({ outcome: { id: exercise.id, title: exercise.title, domains: exercise.domains, description: exercise.action },
-      preset: GROWTH_PRESETS.some(({ id }) => id === exercise.id), suggestedSources: exercise.sources }, trigger);
+    begin(createPracticeDraft(exercise), trigger);
   };
 
   const begin = (next: GrowthDraft, trigger?: HTMLButtonElement) => {
@@ -248,6 +248,8 @@ export default function GrowthWorkspace({ active, draft, setDraft, exerciseDraft
       const href = practiceHref(outcomeId, savedId, ownerId, folderGroup ? boardView : groupBoardView ?? undefined);
       if (window.location.hash !== href) navigateGrowth(href, folderGroup && growthBoardHref(boardView, folderGroup.id));
       else window.requestAnimationFrame(() => focusedPractice.current?.focus());
+    } else if (draft.onCancel) {
+      draft.onCancel();
     } else {
       window.requestAnimationFrame(() => editorTrigger.current?.focus());
     }
@@ -515,7 +517,6 @@ export default function GrowthWorkspace({ active, draft, setDraft, exerciseDraft
     onMenu={(event) => showGroupMenu(event, item)} /> }));
   const renderOutcome = (outcome: GrowthOutcome, fromBoard?: GrowthBoardView) => {
     const latest = outcome.practices[0];
-    const preset = GROWTH_PRESETS.find((item) => item.id === outcome.id);
     const description = outcomeDescription(outcome);
     const note = latest.note.trim();
     const ownerId = cardOwners.get(outcome.id);
@@ -530,7 +531,7 @@ export default function GrowthWorkspace({ active, draft, setDraft, exerciseDraft
         { label: '删除实践', danger: true, run: canOpenForm ? (trigger) => choosePractice('delete', outcome, trigger) : undefined },
         ...groupActions([outcome.id], ownerId),
       ]}
-      recordLabel="追加实践" onRecord={canOpenForm ? (trigger) => begin({ outcome, preset: Boolean(preset) }, trigger) : undefined}>
+      recordLabel="追加实践" onRecord={canOpenForm ? (trigger) => begin(createPracticeDraft(outcome), trigger) : undefined}>
       {description && <p className="growth-card-summary">{description}</p>}
       {note && <p className="growth-card-summary">{note}</p>}
       <small className="growth-muted">{outcome.practices.length} 次实践 · <time dateTime={latest.date}>{latest.date}</time></small>

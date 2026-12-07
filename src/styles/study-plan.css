@@ -254,7 +254,8 @@
   --study-plan-priority-ink: var(--app-positive);
   --study-plan-priority-bg: color-mix(in srgb, var(--app-positive) 12%, var(--app-surface));
 }
-.study-plan-goal-badge {
+.study-plan-goal-badge,
+.study-plan-completed-badge {
   padding: 2px 7px;
   border-radius: var(--skin-radius, 4px);
   font-size: 12px;
@@ -262,6 +263,26 @@
   color: var(--app-accent-text);
   background: var(--app-active);
 }
+.study-plan-completed-badge {
+  color: var(--app-positive);
+  background: color-mix(in srgb, var(--app-positive) 12%, var(--app-surface));
+}
+.timer-study-context { display: grid; gap: 8px; min-width: 0; }
+.timer-study-context .study-plan-completed-badge { justify-self: center; }
+.timer-study-context > [role="alert"] { margin: 0; }
+.timer-plan-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-block-start: 1px solid var(--app-border);
+  text-align: start;
+}
+.timer-plan-next > div { display: grid; gap: 2px; flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.timer-plan-next strong { color: var(--app-text); font-size: 14px; font-weight: 600; }
 .study-plan-note { margin: 2px 0 0; color: var(--app-muted); font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
 .study-plan-muted { color: var(--app-muted); font-size: 13px; }
 .study-plan-error { color: var(--app-danger); }
