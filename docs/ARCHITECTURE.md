@@ -53,7 +53,7 @@ App 使用 Hash 导航切换今日学习、成长记录、学习安排、历史�
 
 ### 3.3 按日学习安排
 
-`studyPlanStore` 通过 `STORAGE_KEYS.STUDY_PLAN` 保存各工作区的安排。每项包含日期、时段、稳定 ID、来源类型和 ID，以及添加时的名称。备注、优先级和 `completed` 为可选字段，旧安排默认空备注、普通优先级和待完成。每个时段可有多项安排，按优先级排序，同级使用存储中的添加顺序。同日期、同时段、同来源只保存一项。
+`studyPlanStore` 通过 `STORAGE_KEYS.STUDY_PLAN` 保存各工作区的安排。每项包含日期、时段、稳定 ID、来源类型和 ID，以及添加时的名称。备注、优先级和 `completed` 为可选字段，旧安排默认空备注、中优先级（`normal`）和待完成。每个时段可有多项安排，按优先级排序，同级使用存储中的添加顺序。同日期、同时段、同来源只保存一项。
 
 「学习安排」是「今日学习」的侧栏子页。新增和编辑共用原位展开表单，新建来源时复用任务和练习的字段及校验。任务安排的日志关联写入所选日期已有日志的 `taskIds`。练习的日志关联由实践记录维护。安排、来源、任务的日志关联和可选的当天学习目标在提交表单时通过 `writeStorageItems` 一起写入，失败时回滚，成功后更新对应 store。由 `pomodoroStore` 管理计时。
 
@@ -167,6 +167,12 @@ erDiagram
 学习资料的键统一由 `STORAGE_KEYS` 生成，包括日志 `study-logs`、词条 `knowledge`、成长记录 `growth`、主题 `skill-tree`、任务 `tasks`、当前目标 `current-goal` 和打卡 `streak`。备份同时保留 `settings` 和 `pomodoro-today` 键的已有内容。旧的 `log:YYYY-MM-DD` 键按工作区读取，只把缺失的日期合入正式日志。浏览器界面偏好按各自的用途独立保存。[键定义](../src/utils/storage.ts) · [工作区标识](../src/utils/workspaceMode.ts)
 
 两个工作区的 IndexedDB 都有 `images` 和 `project-code` 对象仓库。升级数据库时复用已有图片仓库。测试工作区在挂载应用前准备样例，首次初始化和显式重置使用备份恢复流程。已初始化的样例继续使用自己的本地数据。[资产数据库](../src/utils/assetDatabase.ts) · [样例初始化](../src/data/knowledgeDemo.ts)
+
+### 界面外观偏好
+
+个人和测试工作区共用浏览器的 `learning-assistant:appearance`。固定明暗保存为 `<skin>-light` 或 `<skin>-dark`，跟随系统保存为 `system`（经典）或 `system:<skin>`。读取时兼容旧版 `learning-assistant:theme` 和 `learning-assistant:skin`。成功写入新偏好后清理旧键。
+
+`index.html` 的首屏脚本在应用挂载前设置根节点的 `data-theme` 和 `data-skin`，经典风格省略 `data-skin`。`useAppTheme` 在挂载后接管偏好更新，响应系统明暗和其他标签页的存储变化。调整风格 ID、存储格式或旧键兼容规则时，同步修改首屏脚本和主题 Hook，保持刷新前后的外观一致。[首屏逻辑](../index.html) · [主题状态](../src/components/common/useAppTheme.ts)
 
 ### 数据备份与恢复
 
