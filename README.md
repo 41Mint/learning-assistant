@@ -1,16 +1,72 @@
 # Learning Assistant · 学习助手
 
-面向游戏开发学习者的本地 Web 应用。用番茄钟和学习任务安排今天的学习，把图文笔记、知识词条、代码版本和实践记录串起来，方便日后回查。
+面向游戏开发学习者的**本地优先**学习工作台。用番茄钟与按日安排推进今天的学习，把图文笔记、知识词条、代码版本和实践记录串成一张随时可回查的学习网。
 
-## 本地启动
+- **纯本地、零配置可用**：无需账号、无需 API Key 即可使用全部核心功能；数据保存在本机浏览器，支持随时导出与恢复完整备份。
+- **按日安排 × 番茄钟联动**：按上午/下午/晚上规划任务与练习，当前安排和下一条队列直接显示在计时器中，随时标记完成或记录实践。
+- **多维资料双向回链**：日志、知识词条、项目代码快照与成长实践彼此关联，复习时可一键回到当时的笔记上下文。
+- **可选 AI 辅助**：配置本机 DeepSeek API Key 后，按需启用日志整理、资料检索问答、实践复盘与练习建议。
 
-安装 Git 和 Node.js 24 后，在项目目录双击 Windows 的 `start.bat` 或 macOS 的 `start.command`，即可检查更新并打开本地学习助手。[安装、手动启动与 DeepSeek 配置](./docs/SETUP.md)
+![今日学习总览](./docs/assets/overview-today.png)
+
+## 用样例上手
+
+以下流程已在 Windows + Node.js 24 干净环境验证。
+
+### 1. 启动应用
+
+- **运行固定版本（推荐首次试用）**：从 [Releases](https://github.com/41Mint/learning-assistant/releases) 下载 `Source code (zip)` 并解压，在目录中运行：
+
+  ```bash
+  npm ci
+  npm run dev -- --port 5185 --strictPort --open
+  ```
+
+  详见 [安装与运行固定版本](./docs/SETUP.md#运行固定版本)。
+- **跟进最新改动**：安装 Git 与 Node.js 24 后克隆仓库，双击 `start.bat`（Windows）或 `start.command`（macOS），或运行 `npm run dev:latest`。[安装、启动与 DeepSeek 配置](./docs/SETUP.md)
+
+### 2. 进入测试工作区体验（3 分钟）
+
+启动后打开 `http://localhost:5185/?workspace=knowledge-demo`（或点击页面右下角开发者工具 →「进入测试工作区」）。测试工作区内置了一套完整的 Unity 预制体学习样例，与个人数据完全隔离，随时可恢复初始状态。[进入测试工作区说明](./docs/SETUP.md#进入测试工作区)
+
+第一次打开可以按这三步逛一遍：
+
+1. **体验学习安排与计时**：从左侧「今日学习 → 学习安排」添加或拖拽调整今日任务与练习，回到「今日学习」查看番茄钟里的当前安排与下一条队列，试试标记完成或切换下一条。
+2. **体验日志与词条关联**：打开今日日志或历史回顾中的 `2026-10-05`，点开关联的「预制体」词条与 `PickupSpawner.cs` 代码快照，体验多天日志、词条和代码之间的双向跳转，也可在「知识网络」里查看整体关系。
+3. **体验检索、备份与多套外观**：点侧栏「检索」用关键词查找样例；点底部「外观」在经典、终端、引力、墨码四种风格与日/夜模式之间边切页边对比；更多体验项见 [测试工作区体验步骤](./docs/TEST_WORKSPACE_ACCEPTANCE.md#验收顺序)。
+
+## 功能演示
+
+### 学习安排与计时
+
+按上午、下午、晚上安排任务和练习，用高/中/低优先级和拖拽调整顺序；当前安排直接衔接番茄钟，暂停时可切换上一条/下一条、标记完成或直接记录实践。
+
+![按日学习安排与优先级队列](./docs/assets/study-plan.png)
+
+### 日志与词条关联
+
+日志支持按主题分小节记录与图文混排，正文和关联区均可引用知识词条与代码版本；进入词条可按分类检索、查看正文并回链所有相关学习记录和关联词条。
+
+![知识词条与学习日志双向关联](./docs/assets/knowledge-links.png)
+
+<details>
+<summary>查看四种内置外观风格（经典 / 终端 / 引力 / 墨码，均支持日间与夜间）</summary>
+
+<br />
+
+![四种内置外观风格对比](./docs/assets/appearances.png)
+
+</details>
+
+## 反馈与参与
+
+遇到问题或有使用建议，欢迎直接在 [GitHub Issues](https://github.com/41Mint/learning-assistant/issues) 提交反馈。报告问题时建议附上版本号或提交号、操作系统与浏览器版本、复现步骤以及截图，方便快速定位。
 
 ## 文档入口
 
 | 想做什么 | 查看 |
 | --- | --- |
-| 上手或给试用反馈 | [使用指南](./docs/USER_GUIDE.md) · [组员验收步骤](./docs/TEST_WORKSPACE_ACCEPTANCE.md) |
+| 上手或体验样例 | [使用指南](./docs/USER_GUIDE.md) · [安装与启动](./docs/SETUP.md) · [测试工作区体验步骤](./docs/TEST_WORKSPACE_ACCEPTANCE.md) |
 | 看最近改动 | [更新日志](./CHANGELOG.md) |
 | 验证某个功能 | [图文日志](./docs/GRAPHIC_NOTES_ACCEPTANCE.md) · [知识词条与网络](./docs/KNOWLEDGE_ACCEPTANCE.md) · [成长记录](./docs/GROWTH_ACCEPTANCE.md) · [项目代码](./docs/PROJECT_CODE_ACCEPTANCE.md) · [学习智能体](./docs/LOG_REVIEW_ACCEPTANCE.md) |
 | 继续开发 | [架构设计](./docs/ARCHITECTURE.md) · [开发验证](./docs/SETUP.md#开发验证) · [前端样式与交互约定](./docs/FRONTEND_GUIDE.md) · [工程协作约定](./docs/ENGINEERING_PLAYBOOK.md) · [待办事项](./docs/TODO.md) |
@@ -19,4 +75,4 @@
 
 ## 许可证
 
-MIT
+本项目基于 [MIT 许可证](./LICENSE)开源。
