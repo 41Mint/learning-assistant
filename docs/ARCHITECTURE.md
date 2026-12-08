@@ -170,6 +170,8 @@ Pages 模式跳过读取模型配置与注册中间件。模型请求统一经�
 
 Mintry 沿用上表的存储标识。继续使用同一浏览器和站点地址即可读取已有记录。完整备份的文件名使用 `mintry-backup-` 前缀，导入仍按 JSON 中的 `learning-assistant-backup` 格式标识和版本校验。
 
+本机个人数据保存在 `http://localhost:5185` 的浏览器来源下，切换站点地址时通过完整备份迁移。自动验收独立使用 `5187`。已有存储键、数据库名或对象仓库变更时，同步提供数据迁移和读取旧记录的用例。
+
 学习资料的键统一由 `STORAGE_KEYS` 生成，包括日志 `study-logs`、词条 `knowledge`、成长记录 `growth`、主题 `skill-tree`、任务 `tasks`、当前目标 `current-goal` 和打卡 `streak`。备份同时保留 `settings` 和 `pomodoro-today` 键的已有内容。旧的 `log:YYYY-MM-DD` 键按工作区读取，只把缺失的日期合入正式日志。浏览器界面偏好按各自的用途独立保存。[键定义](../src/utils/storage.ts) · [工作区标识](../src/utils/workspaceMode.ts)
 
 两个工作区的 IndexedDB 都有 `images` 和 `project-code` 对象仓库。升级数据库时复用已有图片仓库。测试工作区在挂载应用前准备样例，首次初始化和显式重置使用备份恢复流程。已初始化的样例继续使用自己的本地数据。[资产数据库](../src/utils/assetDatabase.ts) · [样例初始化](../src/data/knowledgeDemo.ts)
@@ -200,5 +202,7 @@ Pages 构建直接使用测试工作区，复用样例初始化和恢复。在�
 | v11 | 加入按日期和时段保存的学习安排，可恢复原条目已移除的历史安排。备注、优先级、完成状态及学习目标绑定的安排 ID 为可选字段 |
 
 恢复先校验字段、ID、图片引用和代码来源，然后显示摘要。用户确认后整体替换。写入前记录原 LocalStorage 值，图片和代码在同一 IndexedDB 事务中替换。事务失败时两类资产由事务回退，恢复流程重新写回原 LocalStorage 值。成功后刷新，并清除旧的按日期日志键以避免重新导入。备份验证入口见 [图文日志](./GRAPHIC_NOTES_ACCEPTANCE.md#3-图文备份与恢复推荐用独立浏览器验证恢复) 和 [项目代码](./PROJECT_CODE_ACCEPTANCE.md)。
+
+扩展备份格式时保留对已支持版本的读入，并验证现有记录和引用仍可恢复。PR 浏览器检查使用按历史格式编写的 v2、v5 样例，从「数据管理」导入后核对日志、图片、任务、词条、实践和项目代码。小节、学习安排及恢复失败回退继续由对应的回归用例覆盖。[旧备份导入用例](../tests/backup-compatibility.spec.ts) · [PR 检查](../CONTRIBUTING.md#本地开发与验证)
 
 后续功能与验证计划见 [待办事项](./TODO.md)。

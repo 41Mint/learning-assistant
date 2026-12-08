@@ -16,14 +16,19 @@ npm ci
 npm run dev -- --port 5185 --strictPort --open
 ```
 
-提交 PR 前，请至少在本地确认以下检查通过：
+PR 会自动运行 **Lint and build** 和 **Browser regression**。在本机可用下面的命令复现检查。
 
 ```bash
 npm run lint
 npm run build
+npm run test:e2e -- --grep "@pr"
 ```
 
+浏览器检查运行标有 `@pr` 的用例，覆盖页面入口、旧备份恢复和写入失败回退。[浏览器测试环境](./docs/SETUP.md#开发验证)
+
 若改动涉及页面交互或持久化逻辑，请补跑对应的 Playwright 浏览器回归测试（`npm run test:e2e -- tests/<对应文件>.spec.ts`），并将结果附在 PR 说明中。
+
+Mintry 使用 AI 辅助功能开发、界面调整和文档维护。维护者核对改动范围和验收证据，并在两项检查通过后确认合并。
 
 ## 开发参考文档
 

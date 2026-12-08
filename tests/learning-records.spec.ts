@@ -487,7 +487,7 @@ test('今日和历史空白日期可直接导入，已有正文从当天菜单�
   await expect(historyTrigger).toBeHidden();
 });
 
-test('新版备份包含真实图片；取消无写入；确认恢复后图文一致', async ({ page }) => {
+test('新版备份包含真实图片；取消无写入；确认恢复后图文一致', { tag: '@pr' }, async ({ page }) => {
   await importNote(page);
   await page.evaluate(async () => {
     const { useStudyLogStore } = await import('/src/store/studyLogStore.ts');
@@ -530,7 +530,7 @@ test('新版备份包含真实图片；取消无写入；确认恢复后图文�
   await expect.poll(() => page.locator('.knowledge-entry-content img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 });
 
-test('旧备份可读取，损坏备份无写入，写入失败可回退', async ({ page }) => {
+test('旧备份可读取，损坏备份无写入，写入失败可回退', { tag: '@pr' }, async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { createBackup, parseBackup, restoreBackup } = await import('/src/utils/dataBackup.ts');
