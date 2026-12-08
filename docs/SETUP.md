@@ -2,22 +2,30 @@
 
 ## 启动
 
-安装 Git 和 Node.js 24，从 GitHub 克隆项目，或下载最新 ZIP 并解压。在项目目录中双击 Windows 的 `start.bat` 或 macOS 的 `start.command`。启动器会检查 `origin/master`、按需安装依赖，并打开 [本地学习助手](http://localhost:5185)。使用时保持终端窗口运行。若 macOS 提示确认打开下载的文件，可核对来源后按系统提示操作。[Apple 的打开说明](https://support.apple.com/en-us/102445)
+跟进最新版本试用时，安装 Git 和 Node.js 24，从 GitHub 克隆项目，或下载最新 ZIP 并解压。在项目目录中双击 Windows 的 `start.bat` 或 macOS 的 `start.command`。启动器会检查 `origin/master`、按需安装依赖，并打开 [本地学习助手](http://localhost:5185)。使用时保持终端窗口运行。若 macOS 提示确认打开下载的文件，可核对来源后按系统提示操作。[Apple 的打开说明](https://support.apple.com/en-us/102445)
 
 从 ZIP 启动时，启动器优先沿用解压目录里已有的 `learning-assistant-local` Git 副本及其配置。新建的副本放在用户数据目录，实际路径显示在启动窗口。Windows 使用 `%LOCALAPPDATA%\learning-assistant\test-checkout`，macOS 使用 `~/Library/Application Support/learning-assistant/test-checkout`。以后继续双击解压目录中的启动文件即可。本次变更已在 Windows 验收，macOS 待有试用需求时验证。
 
 从 Git 克隆目录启动时，运行和更新在该目录内进行。在终端中可用 `npm run dev:latest` 运行同样的流程。
 
-更新前先退出旧的开发服务。启动器遇到已跟踪文件的本地修改、分支分叉或网络错误时会提示原因。开发本地改动或需要手动启动时，在要运行的项目目录执行以下命令。依赖已安装且锁文件未变化时可直接启动。
+更新前先退出旧的开发服务。启动器遇到已跟踪文件的本地修改、分支分叉或网络错误时会提示原因。
+
+### 运行固定版本
+
+从版本发布页下载所需版本的「Source code (zip)」并解压。先退出此前运行的学习助手服务，再用 Node.js 24 在解压后的项目目录运行下列命令。首次安装依赖需要联网。命令会打开解压目录中的版本。双击启动文件和 `npm run dev:latest` 会跟进 `master`，适合持续试用最新改动。[版本发布页](https://github.com/41Mint/learning-assistant/releases)
 
 ```bash
 npm ci
-npm run dev -- --port 5185 --strictPort
+npm run dev -- --port 5185 --strictPort --open
 ```
+
+开发本地改动时也可在对应项目目录使用这组命令。依赖已安装且锁文件未变化时可直接运行第二条。
 
 个人数据保存在当前浏览器的站点数据中。继续用同一个浏览器访问 `http://localhost:5185` 可沿用原有记录。换设备、浏览器或端口前，可从「数据管理」导出完整备份。依赖、构建产物和浏览器测试输出分别位于 `node_modules/`、`dist/` 和 `test-results/`，由 Git 忽略。
 
 ## 配置 DeepSeek
+
+学习安排、日志、词条、代码快照、检索和备份在无需 API Key 的情况下可直接使用。需要学习智能体时再配置 DeepSeek。其请求会按所选操作携带提问及相关资料摘录。[学习智能体使用指南](./USER_GUIDE.md#学习智能体)
 
 1. 在 [DeepSeek 开放平台](https://platform.deepseek.com/api_keys) 创建 API Key，确认账户有可用余额。
 2. 在实际运行的项目根目录复制 `.env.example` 为 `.env.local`。如已有 `.env.local`，补充对应字段即可。从 ZIP 启动时，把配置放在运行和更新副本内。
@@ -32,7 +40,7 @@ npm run dev -- --port 5185 --strictPort
 
 ## 进入测试工作区
 
-开发环境下，在页面右下角点击「开发者工具」→「进入测试工作区」。新标签页会显示「测试工作区」，使用与个人工作区隔离的样例资料。测试修改保存在当前浏览器，从开发者工具选择「恢复示例数据」即可重新开始。操作和预期结果见 [组员验收步骤](./TEST_WORKSPACE_ACCEPTANCE.md#验收顺序)。
+启动后可直接打开测试工作区，也可从页面右下角的「开发者工具」选择「进入测试工作区」。这里使用与个人工作区隔离的样例资料。试用修改保存在当前浏览器，从开发者工具选择「恢复示例数据」即可重新开始。[打开测试工作区](http://localhost:5185/?workspace=knowledge-demo) · [试用步骤](./TEST_WORKSPACE_ACCEPTANCE.md#验收顺序)
 
 ## 开发验证
 
