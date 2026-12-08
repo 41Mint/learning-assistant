@@ -7,6 +7,7 @@ import { growthExercises } from '../../utils/growth';
 import { growthDomainOptions } from '../../utils/growthDomains';
 import { PRACTICE_IDEAS_LABEL, PRACTICE_VERIFICATION_LABEL } from '../../utils/growthLabels';
 import { suggestGrowth } from '../../utils/growthSuggestions';
+import { IS_PAGES_PREVIEW } from '../../utils/workspaceMode';
 import GrowthCard from '../Growth/GrowthCard';
 
 const sourceLabels = { log: '日志', entry: '词条', code: '代码' };
@@ -63,7 +64,7 @@ export default function GrowthSuggestions({ domain, focus, recentLogs, groupId, 
           {domainOptions.map((item) => <option key={item}>{item}</option>)}
         </select>
       </label>
-      <small className="growth-muted">生成时会将{groupName && '卡组名称、'}偏好、已有成果标题及选取的资料摘要发送给 DeepSeek。</small>
+      {!IS_PAGES_PREVIEW && <small className="growth-muted">生成时会将{groupName && '卡组名称、'}偏好、已有成果标题及选取的资料摘要发送给 DeepSeek。</small>}
       <div className="code-actions">
         {running ? <button type="button" className="note-button secondary" onClick={() => {
           controller.current?.abort(); controller.current = null; setRunning(false);

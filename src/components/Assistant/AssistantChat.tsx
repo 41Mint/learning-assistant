@@ -15,9 +15,11 @@ import { AssistantSearchAnswer } from './AssistantSearch';
 import { useProjectCodeStore } from '../../store/projectCodeStore';
 import { useSkillTreeStore } from '../../store/skillTreeStore';
 import { useTaskStore } from '../../store/taskStore';
+import { fetchAssistantApi } from '../../utils/assistantApi';
 import { describeScript, lineLabel, surroundingCode } from '../../utils/assistantCode';
 import { answerFromResources, summarizeRecentLogs } from '../../utils/resourceAnswer';
 import type { ResourceAnswer, ResourceQuestionContext } from '../../utils/resourceAnswer';
+import { IS_PAGES_PREVIEW } from '../../utils/workspaceMode';
 import GrowthGroupingPlan from './GrowthGroupingPlan';
 import type { ProposedGrowthGroup } from './GrowthGroupingPlan';
 import TopicTaskPlan from './TopicTaskPlan';
@@ -42,7 +44,7 @@ async function askAssistant(input: ChatRequest, signal: AbortSignal) {
     input.history = input.history.slice(2);
     body = JSON.stringify(input);
   }
-  const response = await fetch(ASSISTANT_CHAT_ENDPOINT, {
+  const response = await fetchAssistantApi(ASSISTANT_CHAT_ENDPOINT, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal,
   });
   const value: unknown = await response.json().catch(() => null);
@@ -341,7 +343,7 @@ export default function AssistantChat({ source, active, onAction, codeExcerpt, o
           onChange={(event) => setReference(event.target.checked ? source.id : null)} />
         引用当前日志 · {source.date}{source.draft ? '（草稿）' : ''}
       </label>}
-      {!toolActive && attached && <p className="knowledge-muted">发送时会将引用的{attached.draft ? '草稿' : '日志'}文字交给 DeepSeek。{attached.text.length > LOG_REVIEW_MAX_TEXT && `只发送前 ${LOG_REVIEW_MAX_TEXT} 个字符。`}</p>}
+      {!IS_PAGES_PREVIEW && !toolActive && attached && <p className="knowledge-muted">发送时会将引用的{attached.draft ? '草稿' : '日志'}文字交给 DeepSeek。{attached.text.length > LOG_REVIEW_MAX_TEXT && `只发送前 ${LOG_REVIEW_MAX_TEXT} 个字符。`}</p>}
       {!toolActive && prompts.length > 0 && <div className="assistant-prompts" role="group" aria-label="快捷问题">{prompts.map((prompt) => (
         <button key={prompt} type="button" className="assistant-prompt" disabled={Boolean(pending)} onClick={() => {
           setQuestion(prompt);

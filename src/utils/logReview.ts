@@ -8,9 +8,10 @@ import type { ReviewConversationRequest } from '../types/reviewConversation';
 import { entryNames, normalizedName } from './knowledge';
 import { buildRelationGraph, relationLabel } from './relations';
 import { entrySearchFields, matchesWords, searchWords } from './resourceSearch';
+import { fetchAssistantApi } from './assistantApi';
 
 async function requestReview(body: LogReviewRequest | ReviewConversationRequest, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(LOG_REVIEW_ENDPOINT, {
+  const response = await fetchAssistantApi(LOG_REVIEW_ENDPOINT, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   });
   const value: unknown = await response.json().catch(() => null);

@@ -4,6 +4,7 @@ import { ASSISTANT_CHAT_ENDPOINT } from '../types/assistantChat';
 import { reviewRecord, reviewText } from '../types/logReview';
 import { RESOURCE_ANSWER_MODE, RESOURCE_ANSWER_SOURCE_LIMIT, readResourceAnswerQueries, readResourceAnswerResult } from '../types/resourceAnswer';
 import type { ResourceAnswerRequest, ResourceAnswerResult } from '../types/resourceAnswer';
+import { fetchAssistantApi } from './assistantApi';
 import { codeEvidence, evidenceExcerpt, evidencePayload, recentLogExcerpts } from './assistantEvidence';
 import type { EvidenceLink } from './assistantEvidence';
 import { normalizedName } from './knowledge';
@@ -46,7 +47,7 @@ function selectEvidence(records: SearchRecord[], words: string[]) {
 }
 
 async function requestAnswer(input: ResourceAnswerRequest, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(ASSISTANT_CHAT_ENDPOINT, {
+  const response = await fetchAssistantApi(ASSISTANT_CHAT_ENDPOINT, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal,
   });
   const value: unknown = await response.json().catch(() => null);

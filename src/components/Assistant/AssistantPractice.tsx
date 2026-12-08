@@ -16,6 +16,7 @@ import type { EvidenceLink } from '../../utils/assistantEvidence';
 import { codeVersionHref, codeVersionLabel } from '../../utils/projectCode';
 import { searchWords } from '../../utils/resourceSearch';
 import { matchScriptLine } from '../../utils/searchMatches';
+import { IS_PAGES_PREVIEW } from '../../utils/workspaceMode';
 import AssistantSourceLink from './AssistantSourceLink';
 
 type ReviewState =
@@ -125,7 +126,7 @@ export default function AssistantPractice({ selection, query, onNavigate }: {
             <h4>可以试的下一步</h4>
             <p>{suggestedGoal}</p>
           </div>}
-        </> : review?.status !== 'pending' && <p className="knowledge-muted">{codeLoaded && !hasEvidence
+        </> : !IS_PAGES_PREVIEW && review?.status !== 'pending' && <p className="knowledge-muted">{codeLoaded && !hasEvidence
           ? '补充实践备注或关联资料后可生成复盘。' : '复盘会把这次实践和关联资料的摘录发送给 DeepSeek。'}</p>}
         <div className="code-actions" role="group" aria-label="实践复盘操作">
           {suggestedGoal && !editingGoal && <button ref={goalAction} type="button" className="note-button"

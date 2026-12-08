@@ -1613,6 +1613,11 @@ details.reference-choices[open] > summary .reference-choices-chevron { transform
 }
 .assistant-heading:active { cursor: grabbing; }
 .assistant-heading h2 { margin: 0; font-size: 16px; font-weight: 650; }
+.assistant-preview-notice {
+  flex-shrink: 0; margin: 0; padding: 8px 16px; color: var(--app-muted); border-bottom: 1px solid var(--app-border);
+  font-size: 13px; line-height: 1.5;
+}
+.assistant-preview-notice a { margin-inline-start: 6px; }
 .assistant-heading-actions, .assistant-conversation-actions { display: flex; gap: 4px; align-items: center; }
 .assistant-close {
   display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent; border-radius: var(--skin-radius, 8px);

@@ -5,7 +5,7 @@ import { emptyProjectCode } from '../../utils/projectCode';
 import { replaceBackupAssets } from '../../utils/projectCodeStorage';
 import { formatDate, generateId, getTodayDate, STORAGE_KEYS } from '../../utils/storage';
 import { isTrashedLog, readStoredLogs } from '../../utils/studyLogs';
-import { IS_TEST_WORKSPACE, STORAGE_PREFIX, TEST_WORKSPACE_HREF } from '../../utils/workspaceMode';
+import { IS_PAGES_PREVIEW, IS_TEST_WORKSPACE, STORAGE_PREFIX, TEST_WORKSPACE_HREF } from '../../utils/workspaceMode';
 import WorkspaceDialog from '../common/WorkspaceDialog';
 
 function recentDates(days: number) {
@@ -75,7 +75,7 @@ export default function DevTools() {
     };
   }, [isOpen]);
 
-  if (!import.meta.env.DEV) return null;
+  if (!import.meta.env.DEV && !IS_PAGES_PREVIEW) return null;
 
   const close = () => {
     setIsOpen(false);
@@ -142,34 +142,36 @@ export default function DevTools() {
         <div className="dev-tools-row">
           {IS_TEST_WORKSPACE ? <>
             <button type="button" className="note-button secondary" onClick={() => setConfirmation('reset')}>恢复示例数据</button>
-            <a className="relation-entry-link" href={window.location.pathname + personalPage}>返回个人工作区</a>
+            {!IS_PAGES_PREVIEW && <a className="relation-entry-link" href={window.location.pathname + personalPage}>返回个人工作区</a>}
           </> : <a className="relation-entry-link" href={TEST_WORKSPACE_HREF} target="_blank" rel="noopener">进入测试工作区</a>}
         </div>
-        <div className="dev-tools-row" role="group" aria-label="生成模拟日志">
-          <span>模拟日志</span>
-          {[7, 14, 30].map((days) => <button type="button" className="note-button secondary" key={days}
-            onClick={() => run(() => addStoredDurations(recentDates(days).map((date, index) => ({
-              date, minutes: Math.floor(Math.random() * 126) + 25, content: `### 模拟学习记录\n\n第 ${index + 1} 天`,
-            }))), `已生成 ${days} 天的模拟时长。`)}>{days} 天</button>)}
-        </div>
-        <div className="dev-tools-row" role="group" aria-label="添加今日学习时长">
-          <span>今日时长</span>
-          {[25, 50, 100].map((minutes) => <button type="button" className="note-button secondary" key={minutes}
-            onClick={() => run(() => addStoredDurations([{ date: getTodayDate(), minutes, content: '### 测试学习记录' }]),
-              `今日学习时长已增加 ${minutes} 分钟。`)}>+{minutes} 分</button>)}
-        </div>
-        <div className="dev-tools-row">
-          <button type="button" className="note-button secondary"
-            onClick={() => run(completePomodoro, '已模拟完成 1 个番茄钟。')}>模拟完成 1 个番茄钟</button>
-          <button type="button" className="knowledge-text-button" onClick={() => run(() => {
-            const logs = readStoredLogs().filter((log) => !isTrashedLog(log));
-            console.table(logs.map(({ date, duration }) => ({ date, duration })));
-          }, '学习时长已输出到控制台。')}>输出日志统计</button>
-        </div>
-        {!IS_TEST_WORKSPACE && <div className="dev-tools-row">
-          <button type="button" className="knowledge-text-button danger" onClick={() => setConfirmation('clear')}>清空个人数据</button>
-        </div>}
-        {notice && <p className="dev-tools-notice" role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
+        {!IS_PAGES_PREVIEW && <>
+          <div className="dev-tools-row" role="group" aria-label="生成模拟日志">
+            <span>模拟日志</span>
+            {[7, 14, 30].map((days) => <button type="button" className="note-button secondary" key={days}
+              onClick={() => run(() => addStoredDurations(recentDates(days).map((date, index) => ({
+                date, minutes: Math.floor(Math.random() * 126) + 25, content: `### 模拟学习记录\n\n第 ${index + 1} 天`,
+              }))), `已生成 ${days} 天的模拟时长。`)}>{days} 天</button>)}
+          </div>
+          <div className="dev-tools-row" role="group" aria-label="添加今日学习时长">
+            <span>今日时长</span>
+            {[25, 50, 100].map((minutes) => <button type="button" className="note-button secondary" key={minutes}
+              onClick={() => run(() => addStoredDurations([{ date: getTodayDate(), minutes, content: '### 测试学习记录' }]),
+                `今日学习时长已增加 ${minutes} 分钟。`)}>+{minutes} 分</button>)}
+          </div>
+          <div className="dev-tools-row">
+            <button type="button" className="note-button secondary"
+              onClick={() => run(completePomodoro, '已模拟完成 1 个番茄钟。')}>模拟完成 1 个番茄钟</button>
+            <button type="button" className="knowledge-text-button" onClick={() => run(() => {
+              const logs = readStoredLogs().filter((log) => !isTrashedLog(log));
+              console.table(logs.map(({ date, duration }) => ({ date, duration })));
+            }, '学习时长已输出到控制台。')}>输出日志统计</button>
+          </div>
+          {!IS_TEST_WORKSPACE && <div className="dev-tools-row">
+            <button type="button" className="knowledge-text-button danger" onClick={() => setConfirmation('clear')}>清空个人数据</button>
+          </div>}
+          {notice && <p className="dev-tools-notice" role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
+        </>}
       </div>
       {confirmation && <WorkspaceDialog title={resetSamples ? '恢复示例数据' : '清空个人数据'}
         action={resetSamples ? '确认恢复' : '确认清空'} destructive onClose={() => setConfirmation(undefined)} onSave={reset}>

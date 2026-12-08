@@ -2,6 +2,7 @@ import { evidenceLabels } from '../../utils/assistantEvidence';
 import type { ResourceAnswer, ResourceQuestionContext } from '../../utils/resourceAnswer';
 import { RESOURCE_ANSWER_SOURCE_LIMIT } from '../../types/resourceAnswer';
 import type { SearchScope } from '../../utils/resourceSearch';
+import { IS_PAGES_PREVIEW } from '../../utils/workspaceMode';
 import { SearchResults } from '../Search/ResourceSearch';
 import AssistantSourceLink from './AssistantSourceLink';
 import AssistantPractice from './AssistantPractice';
@@ -53,7 +54,7 @@ export default function AssistantSearch({ query, scope, context, onQuery, onScop
         <option value="path">实践记录</option>
       </select>
     </label>
-    <p className="knowledge-muted">{context.filterLabel ? '下方提问使用当前结果。' : '直接提问可查找相关资料。'}发送时会将问题和最多六条摘录交给 DeepSeek。</p>
+    {!IS_PAGES_PREVIEW && <p className="knowledge-muted">{context.filterLabel ? '下方提问使用当前结果。' : '直接提问可查找相关资料。'}发送时会将问题和最多六条摘录交给 DeepSeek。</p>}
     {context.filterLabel && <SearchResults query={query} results={context.results} limit={RESOURCE_ANSWER_SOURCE_LIMIT}
       onOpen={(newTab) => { if (!newTab) onNavigate(); }}
       renderPracticeReview={(selection) => <AssistantPractice selection={selection} query={query} onNavigate={onNavigate} />} />}

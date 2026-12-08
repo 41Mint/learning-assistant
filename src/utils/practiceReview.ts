@@ -9,6 +9,7 @@ import { codeEvidence, evidenceExcerpt, evidencePayload } from './assistantEvide
 import type { EvidenceLink } from './assistantEvidence';
 import { logLabel } from './growth';
 import { practiceCodeIds } from './projectCode';
+import { fetchAssistantApi } from './assistantApi';
 
 export interface PracticeSelection { outcomeId: string; practiceId: string }
 
@@ -52,7 +53,7 @@ export function practiceReviewSources({ outcome, practice, href, relatedLogs, re
 export async function requestPracticeReview(links: EvidenceLink[], signal: AbortSignal) {
   const sources = evidencePayload(links);
   const input: PracticeReviewRequest = { mode: PRACTICE_REVIEW_MODE, sources };
-  const response = await fetch(ASSISTANT_CHAT_ENDPOINT, {
+  const response = await fetchAssistantApi(ASSISTANT_CHAT_ENDPOINT, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal,
   });
   const value: unknown = await response.json().catch(() => null);

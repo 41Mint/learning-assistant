@@ -1,4 +1,10 @@
-# 本地安装、启动与验证
+# 安装、在线样例与验证
+
+## 在线样例
+
+打开在线样例即可体验预填的学习安排、日志、词条和实践。修改保存在当前浏览器的站点数据中，与本机 Mintry 的记录隔离。要重新开始，可从右下角「开发者工具」选择「恢复示例数据」。[打开在线样例](https://41mint.github.io/mintry/)
+
+在线样例的学习智能体可以查找资料和回看实践。需要问答、整理日志、复盘或生成练习建议时，请在本机启动 Mintry 并配置 DeepSeek。[本机 DeepSeek 配置](#配置-deepseek)
 
 ## 启动
 
@@ -55,3 +61,18 @@ npm run test:e2e
 浏览器测试使用独立的 5187 端口和隔离的浏览器数据。Windows 使用本机 Edge，其他平台先执行 `npx playwright install chromium`。可把用例文件作为参数传给 `npm run test:e2e --`，各功能的验收指南列有对应文件。实际学习材料用例可选传入 `DAY1_NOTE`、`UNITY_SCRIPT_SAMPLE` 和 `UNITY_CODE_PERMALINK`，分别指向日志 Markdown、本地 C# 脚本和固定提交链接。
 
 如需演示构建产物，运行 `npm run build` 后执行 `npm run preview -- --port 5185 --strictPort`。
+
+### GitHub Pages 部署与验证
+
+首次部署时，在仓库的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。之后推送到 `master` 会构建并验收 `/mintry/` 下的静态样例，验收通过后部署。也可从 **Actions → Deploy Pages** 手动运行 `master` 的工作流。[部署工作流](../.github/workflows/pages.yml)
+
+在本机复现 Pages 的浏览器验收时，先生成静态构建，再运行独立的样例用例。以下为 PowerShell 命令。[浏览器验收用例](../tests/pages-preview.spec.ts)
+
+```powershell
+npm run build -- --mode pages
+$env:MINTRY_TEST_PAGES = '1'
+npm run test:e2e
+Remove-Item Env:MINTRY_TEST_PAGES
+```
+
+macOS 或 Linux 可用 `MINTRY_TEST_PAGES=1 npm run test:e2e` 运行同一组用例。若要手动浏览这份构建，执行 `npm run preview -- --mode pages --port 5187 --strictPort` 后打开子路径。[本机 Pages 预览](http://localhost:5187/mintry/)

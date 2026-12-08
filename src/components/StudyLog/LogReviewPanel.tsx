@@ -4,6 +4,7 @@ import { LOG_REVIEW_MAX_TEXT, conciseLimit, draftLength, wantsConciseDrafts } fr
 import type { LogReviewSuggestion } from '../../types/logReview';
 import type { ReviewEdit, ReviewField, ReviewItem } from '../../types/reviewConversation';
 import { converseAboutLog, organizeLog } from '../../utils/logReview';
+import { IS_PAGES_PREVIEW } from '../../utils/workspaceMode';
 import { AssistantSlots } from '../Assistant/assistantSlots';
 import type { ReviewConversation, ReviewReply } from '../Assistant/assistantSlots';
 import SearchableSelect from '../common/SearchableSelect';
@@ -210,8 +211,8 @@ export default function LogReviewPanel({ logId, date, content, formId, onSelecti
     .sort((a, b) => a.localeCompare(b, 'zh-CN')).map((category) => ({ id: category, label: category }));
   const menuRow = menu && rows[menu.id - 1];
   return <section className="log-review" aria-label="日志整理建议" id={formId} data-preserves-on-navigation>
-    <p className="knowledge-muted">{result ? '可按编号或名称直接修改、保存，也可点卡片查看详情。继续对话时，这批草稿会发给 DeepSeek 作为上下文。'
-      : '可以直接说「从这篇日志提炼词条」。整理时会将日志文字和相关资料名称发给 DeepSeek。'}</p>
+    {!IS_PAGES_PREVIEW && <p className="knowledge-muted">{result ? '可按编号或名称直接修改、保存，也可点卡片查看详情。继续对话时，这批草稿会发给 DeepSeek 作为上下文。'
+      : '可以直接说「从这篇日志提炼词条」。整理时会将日志文字和相关资料名称发给 DeepSeek。'}</p>}
     {content.length > LOG_REVIEW_MAX_TEXT && <p className="knowledge-muted">整理时最多读取前 {LOG_REVIEW_MAX_TEXT} 个字符。</p>}
     {phase && <p role="status">{phase}…</p>}
     {error && <p role="alert">{error}</p>}

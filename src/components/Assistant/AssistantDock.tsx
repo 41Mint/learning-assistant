@@ -7,7 +7,7 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 import { useKnowledgeStore } from '../../store/knowledgeStore';
 import { isOpenSelect } from '../../utils/selectPicker';
 import { getStorageItem, setStorageItem } from '../../utils/storage';
-import { STORAGE_PREFIX } from '../../utils/workspaceMode';
+import { IS_PAGES_PREVIEW, STORAGE_PREFIX } from '../../utils/workspaceMode';
 import AssistantChat from './AssistantChat';
 import AssistantReviewPicker from './AssistantReviewPicker';
 import AssistantSearch from './AssistantSearch';
@@ -355,7 +355,7 @@ export default function AssistantDock({ activePage, activeLog, onStart, onRecord
     <button ref={launcher} type="button" className="assistant-launcher"
       aria-label={minimized ? '恢复学习智能体' : '打开学习智能体'} title={minimized ? '恢复学习智能体' : '学习智能体 · 可拖动'}
       aria-haspopup="dialog" aria-expanded={open} aria-controls="assistant-drawer"
-      data-dev={import.meta.env.DEV || undefined} data-dragging={preview?.kind === 'launcher' || undefined}
+      data-dev={import.meta.env.DEV || IS_PAGES_PREVIEW || undefined} data-dragging={preview?.kind === 'launcher' || undefined}
       style={shown ? { left: shown.x, top: shown.y, right: 'auto', bottom: 'auto' } : undefined}
       onPointerDown={(event) => start(event, 'launcher')} {...dragHandlers}
       onContextMenu={(event) => {
@@ -426,6 +426,10 @@ export default function AssistantDock({ activePage, activeLog, onStart, onRecord
             <button ref={closeButton} type="button" className="assistant-close" aria-label="关闭学习智能体" onClick={close}>×</button>
           </div>
         </header>
+        {IS_PAGES_PREVIEW && <p className="assistant-preview-notice">
+          在线样例可查找资料和回看实践。模型功能需要在本机配置 DeepSeek。
+          <a href="https://github.com/41Mint/mintry/blob/master/docs/SETUP.md#配置-deepseek" target="_blank" rel="noopener">本地安装与配置</a>
+        </p>}
         <div className="assistant-chat-host">
           <AssistantChat source={source} active={open} onAction={runAction}
             resourceQuestion={tab === 'search' ? resourceQuestion : undefined} onOpenResource={minimize}

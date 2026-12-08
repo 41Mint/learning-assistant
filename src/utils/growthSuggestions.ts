@@ -12,6 +12,7 @@ import { normalizedName } from './knowledge';
 import { searchWords } from './resourceSearch';
 import { evidenceExcerpt, RECENT_STUDY_LOG_COUNT, recentLogExcerpts } from './assistantEvidence';
 import { isEmptyLogContent } from './studyLogs';
+import { fetchAssistantApi } from './assistantApi';
 
 interface Source { id: string; kind: GrowthSourceKind; title: string; excerpt: string; href: string; updated: number }
 const logSource = (log: StudyLog, excerpt: string): Source => ({
@@ -57,7 +58,7 @@ export async function suggestGrowth(focus: string, previous: string[], signal: A
     focus, exclude: [...new Set([...previous, ...[...outcomes, ...exercises].map((item) => item.title)])].slice(0, 20).map((title) => title.slice(0, 80)),
     sources: selected.map(({ kind, title, excerpt }) => ({ kind, title: title.slice(0, 200), excerpt })),
   };
-  const response = await fetch(GROWTH_SUGGESTIONS_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request), signal });
+  const response = await fetchAssistantApi(GROWTH_SUGGESTIONS_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request), signal });
   const value: unknown = await response.json().catch(() => null);
   if (!response.ok) throw new Error((reviewRecord(value) && reviewText(value.error, 300)) || '暂时无法生成练习建议，请重试。');
   return { suggestions: readGrowthSuggestions(value, request), sources: selected, unavailable: false };
