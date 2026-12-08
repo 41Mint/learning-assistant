@@ -16,7 +16,7 @@ async function navigate(page: Page, label: string) {
   }
 }
 
-test('主要入口分开呈现，刷新和浏览器前后退保留入口', async ({ page }) => {
+test('主要入口分开呈现，刷新和浏览器前后退保留入口', { tag: '@pr' }, async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '📝 今日学习记录' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '📅 学习历史' })).toBeHidden();

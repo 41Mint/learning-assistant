@@ -1,0 +1,43 @@
+{
+  "format": "learning-assistant-backup",
+  "version": 2,
+  "exportedAt": "2026-01-05T12:00:00.000Z",
+  "data": {
+    "studyLogs": [
+      {
+        "id": "v2-log",
+        "date": "2026-01-05",
+        "duration": 25,
+        "content": "# 旧版图文笔记\n\n记录像素密度。\n\n![旧版像素示意](learning-image:v2-pixel)",
+        "tags": ["图像"],
+        "knowledgePoints": ["像素密度"],
+        "createdAt": 1767571200000,
+        "updatedAt": 1767571200000
+      }
+    ],
+    "tasks": [
+      {
+        "id": "v2-task",
+        "parentSkillId": "algorithm-foundations",
+        "title": "整理素材笔记",
+        "description": "核对图像比例。",
+        "completed": true,
+        "createdAt": 1767571200000,
+        "updatedAt": 1767571200000
+      }
+    ],
+    "skillTree": null,
+    "currentGoal": null,
+    "streak": null,
+    "settings": null,
+    "pomodoroToday": null
+  },
+  "images": [
+    {
+      "id": "v2-pixel",
+      "name": "pixel.png",
+      "type": "image/png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfeoAAAAASUVORK5CYII="
+    }
+  ]
+}

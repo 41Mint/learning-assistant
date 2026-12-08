@@ -116,7 +116,7 @@ test('时段内展开安排，按优先级排列并拖到另一时段，可从�
   await expect(today.locator('.timer-goal')).toContainText('练习参考');
 });
 
-test('计时器按安排顺序切换，同一任务的两次安排可分别完成并备份恢复', async ({ page, browser }) => {
+test('计时器按安排顺序切换，同一任务的两次安排可分别完成并备份恢复', { tag: '@pr' }, async ({ page, browser }) => {
   await page.goto(DEMO + '#study-plan');
   const plan = page.getByRole('region', { name: '按日学习安排' });
   const date = await plan.getByLabel('安排日期').inputValue();

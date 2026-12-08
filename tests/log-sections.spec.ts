@@ -33,7 +33,7 @@ test('整理未修改的小节保留其他小节，过期草稿的词条和标�
     contents: ['第一节的新内容', '另一个页签更新第二节'], tags: ['已整理', '重试成功'] });
 });
 
-test('有小节的 v10 备份保留回收站、原文和图片，旧日志单独导出仍为 v9', async ({ page }) => {
+test('有小节的 v10 备份保留回收站、原文和图片，旧日志单独导出仍为 v9', { tag: '@pr' }, async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { useStudyLogStore } = await import('/src/store/studyLogStore.ts');

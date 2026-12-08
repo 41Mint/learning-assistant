@@ -513,7 +513,7 @@ test('回收站备份保留词条图片和关联，处理别名冲突并清理�
   } finally { await context.close(); }
 });
 
-test('旧 v1/v2 备份兼容；孤立/重复关联拒绝；词条持久化失败与恢复失败不破坏旧数据', async ({ page }) => {
+test('旧 v1/v2 备份兼容；孤立/重复关联拒绝；词条持久化失败与恢复失败不破坏旧数据', { tag: '@pr' }, async ({ page }) => {
   await page.goto('/');
   await seedLogs(page);
   const results = await page.evaluate(async () => {
