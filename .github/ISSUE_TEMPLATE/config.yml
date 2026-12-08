@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 在线预览（测试工作区）
+    url: https://41mint.github.io/mintry/
+    about: 无需安装，直接在浏览器体验内置的 Unity 样例工作区
+  - name: 使用指南与安装说明
+    url: https://github.com/41Mint/mintry/blob/master/docs/SETUP.md
+    about: 查看本地启动、固定版本运行与 DeepSeek 配置步骤
