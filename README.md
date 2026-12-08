@@ -70,7 +70,7 @@
 
 ## 反馈与参与
 
-遇到问题或有使用建议，欢迎前往 [GitHub Issues](https://github.com/41Mint/mintry/issues/new/choose) 选择对应模板提交（支持 Bug 反馈与功能/体验建议）。报告问题时附上版本号或提交号、操作系统与浏览器版本、复现步骤及截图，能帮助更快定位。
+遇到问题或有使用建议，欢迎前往 [GitHub Issues](https://github.com/41Mint/mintry/issues/new/choose) 选择对应模板提交（支持 Bug 反馈与功能/体验建议）。如果想参与开发或提交 PR，可先阅读 [贡献指南](./CONTRIBUTING.md)。
 
 ## 文档入口
 
