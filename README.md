@@ -20,7 +20,7 @@
 
 ### 方式一：直接在线预览（零安装）
 
-打开 **[https://41mint.github.io/mintry/](https://41mint.github.io/mintry/)** 即可直接在浏览器体验内置的 Unity 预制体样例工作区（数据保存在当前浏览器，随时可从右下角开发者工具「恢复示例数据」）。在线预览为纯静态站点，不含后端服务；如需使用 AI 学习智能体，请按下方本地方式启动。
+打开 **[https://41mint.github.io/mintry/](https://41mint.github.io/mintry/)** 即可直接在浏览器体验内置的 Unity 预制体样例工作区（数据保存在当前浏览器，随时可从右下角开发者工具「恢复示例数据」）。在线智能体可以查找资料和回看实践。资料问答、日志整理、实践复盘和练习推荐需要在本机启动 Mintry 并配置 DeepSeek。
 
 ### 方式二：本地启动
 
@@ -87,8 +87,8 @@
 
 **Mintry** (*min + try*) is a **local-first study workbench** built for game development learners. Plan daily study blocks with a linked Pomodoro timer, write illustrated Markdown study logs, and connect knowledge entries, code snapshots, and hands-on practice records into a browsable personal knowledge network.
 
-- **Try online (no install)**: [https://41mint.github.io/mintry/](https://41mint.github.io/mintry/) — opens a built-in Unity sample workspace stored locally in your browser.
-- **Local-first & zero-config core**: No account or API key required for planning, timing, logs, knowledge graph, search, and full JSON backups. Optional local AI workflows are available when running locally with a DeepSeek API key.
+- **Try online without installing.** The built-in Unity sample workspace saves changes in your browser. The assistant can search resources and browse practice records. [Online demo](https://41mint.github.io/mintry/)
+- **Core features work without an account or API key.** Plan study sessions, use the timer, write logs, explore the knowledge graph, search, and export full JSON backups. For model-powered assistance, run Mintry locally and configure a DeepSeek API key.
 - **Run locally (Node.js 24)**:
 
   ```bash

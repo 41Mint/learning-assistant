@@ -2,6 +2,10 @@
 
 ## [未发布]
 
+## [0.1.0]
+
+Mintry 的首个公开试用版。发布日期见 [GitHub Releases](https://github.com/41Mint/mintry/releases)。
+
 ### 2026-12-08
 
 - 项目更名为 Mintry。新版启动器兼容已有的旧仓库副本，浏览器中的记录可继续使用。新导出的完整备份使用 `mintry-backup-` 文件名前缀。[安装与更新](./docs/SETUP.md#启动)
