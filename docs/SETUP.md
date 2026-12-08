@@ -8,17 +8,9 @@
 
 ## 启动
 
-跟进最新版本试用时，安装 Git 和 Node.js 24，从 GitHub 克隆项目，或下载最新 ZIP 并解压。在项目目录中双击 Windows 的 `start.bat` 或 macOS 的 `start.command`。启动器会检查 `origin/master`、按需安装依赖，并打开本机的 Mintry。使用时保持终端窗口运行。若 macOS 提示确认打开下载的文件，可核对来源后按系统提示操作。[打开 Mintry](http://localhost:5185) · [Apple 的打开说明](https://support.apple.com/en-us/102445)
-
-从 ZIP 启动时，启动器优先沿用解压目录里已有的 `learning-assistant-local` Git 副本及其配置。已有副本可继续使用旧仓库地址 `41Mint/learning-assistant`，新建副本从 `41Mint/mintry` 下载。实际运行路径显示在启动窗口。Windows 使用 `%LOCALAPPDATA%\learning-assistant\test-checkout`，macOS 使用 `~/Library/Application Support/learning-assistant/test-checkout`。以后继续双击解压目录中的启动文件即可。Windows 已验收，macOS 待有试用需求时验证。
-
-从 Git 克隆目录启动时，运行和更新在该目录内进行。在终端中可用 `npm run dev:latest` 运行同样的流程。
-
-更新前先退出旧的开发服务。启动器遇到已跟踪文件的本地修改、分支分叉或网络错误时会提示原因。
-
 ### 运行固定版本
 
-从版本发布页下载所需版本的「Source code (zip)」并解压。先退出此前运行的 Mintry 服务，再用 Node.js 24 在解压后的项目目录运行下列命令。首次安装依赖需要联网。命令会打开解压目录中的版本。双击启动文件和 `npm run dev:latest` 会跟进 `master`，适合持续试用最新改动。[版本发布页](https://github.com/41Mint/mintry/releases)
+首次本机试用推荐运行已发布的固定版本。从 [版本发布页](https://github.com/41Mint/mintry/releases) 下载所需版本的「Source code (zip)」并解压；先退出此前运行的 Mintry 服务，再用 Node.js 24 在解压后的项目目录运行下列命令。首次安装依赖需要联网，运行后会打开本机的 [Mintry](http://localhost:5185)。
 
 ```bash
 npm ci
@@ -26,6 +18,14 @@ npm run dev -- --port 5185 --strictPort --open
 ```
 
 开发本地改动时也可在对应项目目录使用这组命令。依赖已安装且锁文件未变化时可直接运行第二条。
+
+### 跟进 master（开发试用）
+
+如果需要持续跟进 `master` 最新改动进行开发试用，安装 Git 和 Node.js 24 后，从 GitHub 克隆项目或下载源码 ZIP 并解压，在项目目录中双击 Windows 的 `start.bat` 或 macOS 的 `start.command`。启动器会检查 `origin/master`、按需安装依赖，并打开本机的 [Mintry](http://localhost:5185)。使用时保持终端窗口运行。若 macOS 提示确认打开下载的文件，可核对来源后按系统提示操作。[Apple 的打开说明](https://support.apple.com/en-us/102445)
+
+从 ZIP 启动时，启动器优先沿用解压目录里已有的 `learning-assistant-local` Git 副本及其配置。已有副本可继续使用旧仓库地址 `41Mint/learning-assistant`，新建副本从 `41Mint/mintry` 下载。实际运行路径显示在启动窗口。Windows 使用 `%LOCALAPPDATA%\learning-assistant\test-checkout`，macOS 使用 `~/Library/Application Support/learning-assistant/test-checkout`。以后继续双击解压目录中的启动文件即可。Windows 已验收，macOS 待有试用需求时验证。
+
+从 Git 克隆目录启动时，运行和更新在该目录内进行。在终端中可用 `npm run dev:latest` 运行同样的流程。更新前先退出旧的开发服务；启动器遇到已跟踪文件的本地修改、分支分叉或网络错误时会提示原因。
 
 个人数据保存在当前浏览器的站点数据中。继续用同一个浏览器访问 `http://localhost:5185` 可沿用原有记录。换设备、浏览器或端口前，可从「数据管理」导出完整备份。依赖、构建产物和浏览器测试输出分别位于 `node_modules/`、`dist/` 和 `test-results/`，由 Git 忽略。
 
@@ -43,6 +43,13 @@ npm run dev -- --port 5185 --strictPort --open
 
    密钥只保存在本机的 `.env.local`，由服务端读取。模型字段可省略，默认使用 `deepseek-flash`。
 3. 停止并重启本地服务，打开一篇日志的编辑表单，使用学习智能体试一次整理。更完整的用例见 [学习智能体验收](./LOG_REVIEW_ACCEPTANCE.md#验收用例)。
+
+## 数据与联网
+
+- **本地存储与服务边界**：学习日志、词条、安排、代码快照与本地导入/粘贴的图片均保存在当前浏览器的 LocalStorage 与 IndexedDB 中，不会自动上传到任何远端服务器。本机启动的 Vite 服务默认绑定在 `localhost`（`http://localhost:5185`），仅限本机访问。
+- **安装与更新联网**：运行 `npm ci` 安装依赖时会访问 npm 源；使用双击启动脚本或 `npm run dev:latest` 跟进 `master` 时会访问 GitHub 同步代码。依赖就绪后，本地核心功能可在离线环境下继续使用。
+- **AI 请求（按需触发）**：未配置 `.env.local` 时不会发起任何模型请求。配置 `DEEPSEEK_API_KEY` 后，仅在你主动触发智能体问答、日志整理、实践复盘或练习建议时，由本机服务端中间件向 DeepSeek API 发送当前提问与相关资料摘录；密钥不暴露给浏览器前端。在线样例（GitHub Pages）为纯静态构建，不会调用任何模型接口。
+- **外部链接与外链图片**：日志或词条中手动填写的外链图片 URL，以及项目代码中保存的 GitHub 固定链接，仅在页面加载该外链图片或你主动点击链接时由浏览器直接访问目标站点。
 
 ## 进入测试工作区
 
