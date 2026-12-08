@@ -2,9 +2,9 @@
 
 ## 启动
 
-跟进最新版本试用时，安装 Git 和 Node.js 24，从 GitHub 克隆项目，或下载最新 ZIP 并解压。在项目目录中双击 Windows 的 `start.bat` 或 macOS 的 `start.command`。启动器会检查 `origin/master`、按需安装依赖，并打开 [本地学习助手](http://localhost:5185)。使用时保持终端窗口运行。若 macOS 提示确认打开下载的文件，可核对来源后按系统提示操作。[Apple 的打开说明](https://support.apple.com/en-us/102445)
+跟进最新版本试用时，安装 Git 和 Node.js 24，从 GitHub 克隆项目，或下载最新 ZIP 并解压。在项目目录中双击 Windows 的 `start.bat` 或 macOS 的 `start.command`。启动器会检查 `origin/master`、按需安装依赖，并打开本机的 Mintry。使用时保持终端窗口运行。若 macOS 提示确认打开下载的文件，可核对来源后按系统提示操作。[打开 Mintry](http://localhost:5185) · [Apple 的打开说明](https://support.apple.com/en-us/102445)
 
-从 ZIP 启动时，启动器优先沿用解压目录里已有的 `learning-assistant-local` Git 副本及其配置。新建的副本放在用户数据目录，实际路径显示在启动窗口。Windows 使用 `%LOCALAPPDATA%\learning-assistant\test-checkout`，macOS 使用 `~/Library/Application Support/learning-assistant/test-checkout`。以后继续双击解压目录中的启动文件即可。本次变更已在 Windows 验收，macOS 待有试用需求时验证。
+从 ZIP 启动时，启动器优先沿用解压目录里已有的 `learning-assistant-local` Git 副本及其配置。已有副本可继续使用旧仓库地址 `41Mint/learning-assistant`，新建副本从 `41Mint/mintry` 下载。实际运行路径显示在启动窗口。Windows 使用 `%LOCALAPPDATA%\learning-assistant\test-checkout`，macOS 使用 `~/Library/Application Support/learning-assistant/test-checkout`。以后继续双击解压目录中的启动文件即可。Windows 已验收，macOS 待有试用需求时验证。
 
 从 Git 克隆目录启动时，运行和更新在该目录内进行。在终端中可用 `npm run dev:latest` 运行同样的流程。
 
@@ -12,7 +12,7 @@
 
 ### 运行固定版本
 
-从版本发布页下载所需版本的「Source code (zip)」并解压。先退出此前运行的学习助手服务，再用 Node.js 24 在解压后的项目目录运行下列命令。首次安装依赖需要联网。命令会打开解压目录中的版本。双击启动文件和 `npm run dev:latest` 会跟进 `master`，适合持续试用最新改动。[版本发布页](https://github.com/41Mint/learning-assistant/releases)
+从版本发布页下载所需版本的「Source code (zip)」并解压。先退出此前运行的 Mintry 服务，再用 Node.js 24 在解压后的项目目录运行下列命令。首次安装依赖需要联网。命令会打开解压目录中的版本。双击启动文件和 `npm run dev:latest` 会跟进 `master`，适合持续试用最新改动。[版本发布页](https://github.com/41Mint/mintry/releases)
 
 ```bash
 npm ci

@@ -19,7 +19,7 @@ export default function DataBackup() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `learning-assistant-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = `mintry-backup-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage(`备份已下载，包含 ${backup.data.studyLogs.length} 条日志、${backup.images.length} 张图片、${backup.data.knowledge.entries.length} 个知识词条、${backup.data.growth.outcomes.length} 项成果和 ${backup.data.projectCode.versions.length} 个代码版本。`);

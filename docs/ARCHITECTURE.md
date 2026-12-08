@@ -164,6 +164,8 @@ erDiagram
 | 个人 | `learning-assistant:` | `learning-assistant-assets` |
 | 测试（`?workspace=knowledge-demo`） | `learning-assistant-demo:` | `learning-assistant-demo-assets` |
 
+Mintry 沿用上表的存储标识。继续使用同一浏览器和站点地址即可读取已有记录。完整备份的文件名使用 `mintry-backup-` 前缀，导入仍按 JSON 中的 `learning-assistant-backup` 格式标识和版本校验。
+
 学习资料的键统一由 `STORAGE_KEYS` 生成，包括日志 `study-logs`、词条 `knowledge`、成长记录 `growth`、主题 `skill-tree`、任务 `tasks`、当前目标 `current-goal` 和打卡 `streak`。备份同时保留 `settings` 和 `pomodoro-today` 键的已有内容。旧的 `log:YYYY-MM-DD` 键按工作区读取，只把缺失的日期合入正式日志。浏览器界面偏好按各自的用途独立保存。[键定义](../src/utils/storage.ts) · [工作区标识](../src/utils/workspaceMode.ts)
 
 两个工作区的 IndexedDB 都有 `images` 和 `project-code` 对象仓库。升级数据库时复用已有图片仓库。测试工作区在挂载应用前准备样例，首次初始化和显式重置使用备份恢复流程。已初始化的样例继续使用自己的本地数据。[资产数据库](../src/utils/assetDatabase.ts) · [样例初始化](../src/data/knowledgeDemo.ts)

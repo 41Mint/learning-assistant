@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const port = 5185;
 const branch = 'master';
-const repository = 'https://github.com/41Mint/learning-assistant.git';
+const repository = 'https://github.com/41Mint/mintry.git';
+// Older ZIP launchers still expect the original origin in an existing checkout.
+const archiveRepositories = [repository, 'https://github.com/41Mint/learning-assistant.git'];
 const remoteRef = `refs/remotes/origin/${branch}`;
 const npm = process.env.npm_execpath;
 
@@ -56,7 +58,7 @@ function startFromArchive() {
     run('git', ['clone', '--branch', branch, '--single-branch', repository, checkout]);
   }
   if (!existsSync(join(checkout, '.git')) ||
-      run('git', ['config', '--get', 'remote.origin.url'], true, checkout) !== repository) {
+      !archiveRepositories.includes(run('git', ['config', '--get', 'remote.origin.url'], true, checkout))) {
     throw new Error(`无法识别启动目录中的项目副本。请检查 ${checkout}。`);
   }
   console.log(`正在使用项目目录 ${checkout}`);

@@ -212,8 +212,11 @@ test('计时器按安排顺序切换，同一任务的两次安排可分别完�
   await page.goto(DEMO + '#data');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出完整备份' }).click();
-  const backupFile = await readFile((await (await download).path())!);
+  const exportedBackup = await download;
+  expect(exportedBackup.suggestedFilename()).toMatch(/^mintry-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const backupFile = await readFile((await exportedBackup.path())!);
   const backup = JSON.parse(backupFile.toString('utf8'));
+  expect(backup.format).toBe('learning-assistant-backup');
   expect(backup.version).toBe(11);
   expect(backup.data.currentGoal.goal).toMatchObject({ planItemId: eveningId, label: TASK });
   expect(backup.data.tasks.find((task: { title: string }) => task.title === TASK).completed).toBe(false);
@@ -222,7 +225,7 @@ test('计时器按安排顺序切换，同一任务的两次安排可分别完�
     const restored = await context.newPage();
     await restored.goto('/#data');
     await restored.getByLabel('选择备份文件').setInputFiles({
-      name: '学习完成备份.json', mimeType: 'application/json', buffer: backupFile,
+      name: `learning-assistant-backup-${date}.json`, mimeType: 'application/json', buffer: backupFile,
     });
     await expect(restored.getByText('3 项学习安排。')).toBeVisible();
     await Promise.all([restored.waitForEvent('load'), restored.getByRole('button', { name: '确认恢复并刷新' }).click()]);
