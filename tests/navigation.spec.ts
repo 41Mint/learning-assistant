@@ -151,7 +151,7 @@ test('贴左图标侧栏悬停覆盖展开，子页支持刷新和历史记录',
   await expect(group.getByText('项目代码')).toBeHidden();
   await expect.poll(async () => (await nav.boundingBox())?.width).toBe(compact.width);
   expect(await main.boundingBox()).toEqual(original);
-  await page.getByRole('link', { name: '游戏开发学习助手首页' }).focus();
+  await page.getByRole('link', { name: 'Mintry 首页' }).focus();
   await page.keyboard.press('Tab');
   await expect(group.getByText('项目代码')).toBeVisible();
   await page.keyboard.press('Tab');

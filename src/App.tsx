@@ -196,7 +196,7 @@ function App() {
       onRecordRecommendation={recordRecommendation} editingGrowth={Boolean(growthDraft || exerciseDraft)}>
     <div className="app-shell" data-test-workspace={IS_TEST_WORKSPACE || undefined}>
       <header className="app-header">
-        <a className="app-brand" href="#today" aria-label="游戏开发学习助手首页" title="游戏开发学习助手">
+        <a className="app-brand" href="#today" aria-label="Mintry 首页" title="Mintry">
           <span className="app-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.75"
               strokeLinecap="round" strokeLinejoin="round">
