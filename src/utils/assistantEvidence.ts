@@ -7,7 +7,7 @@ import { codeCitationHref } from './codeCitation';
 import { codeVersionHref, codeVersionLabel } from './projectCode';
 import { matchScriptLine, textMatches } from './searchMatches';
 import { getTodayDate } from './storage';
-import { isEmptyLogContent } from './studyLogs';
+import { hasLogBodyText } from './studyLogs';
 
 export interface EvidenceLink extends EvidenceSource { href: string }
 export const RECENT_STUDY_LOG_COUNT = 3;
@@ -25,9 +25,9 @@ export function recentLogExcerpts(logs: StudyLog[], count: number, excerptLimit?
   const today = getTodayDate();
   const recent: { log: StudyLog; excerpt: string }[] = [];
   for (const log of logs.toSorted((a, b) => b.date.localeCompare(a.date))) {
-    if (log.date > today) continue;
+    if (log.date > today || !hasLogBodyText(log.content, log.date)) continue;
     const excerpt = evidenceExcerpt(log.content, [], excerptLimit);
-    if (isEmptyLogContent(excerpt, log.date)) continue;
+    if (!excerpt) continue;
     recent.push({ log, excerpt });
     if (recent.length >= count) break;
   }

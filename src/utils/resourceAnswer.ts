@@ -9,12 +9,15 @@ import { codeEvidence, evidenceExcerpt, evidencePayload, recentLogExcerpts } fro
 import type { EvidenceLink } from './assistantEvidence';
 import { normalizedName } from './knowledge';
 import { logLabel } from './growth';
+import { getTodayDate, shiftCalendarDate } from './storage';
+import type { StudyLog } from '../types';
 
 export interface ResourceAnswer {
   sources: EvidenceLink[];
   result?: ResourceAnswerResult;
   filter?: { label: string; count: number };
   recentDates?: string[];
+  logCount?: { from: string; to: string; days: number; total: number };
 }
 
 export interface ResourceQuestionContext {
@@ -64,13 +67,28 @@ async function answerWithSources(question: string, sources: EvidenceLink[], sign
   return { sources, result };
 }
 
+function logLink({ log, excerpt }: { log: StudyLog; excerpt: string }): EvidenceLink {
+  return { kind: 'log', title: logLabel(log), href: '#history/' + encodeURIComponent(log.date), excerpt };
+}
+
+export function countRecentLogs(days: number): ResourceAnswer {
+  const { logs, error } = useStudyLogStore.getState();
+  if (error) throw new Error(error);
+  const to = getTodayDate();
+  const from = shiftCalendarDate(to, 1 - days);
+  const inRange = logs.filter(({ date }) => date >= from && date <= to);
+  const recent = recentLogExcerpts(inRange, inRange.length);
+  return {
+    sources: recent.slice(0, RESOURCE_ANSWER_SOURCE_LIMIT).map(logLink),
+    logCount: { from, to, days, total: recent.length },
+  };
+}
+
 export async function summarizeRecentLogs(question: string, count: number, signal: AbortSignal): Promise<ResourceAnswer> {
   const { logs, error } = useStudyLogStore.getState();
   if (error) throw new Error(error);
   const recent = recentLogExcerpts(logs, count);
-  const sources = recent.map(({ log, excerpt }): EvidenceLink => ({
-    kind: 'log', title: logLabel(log), href: '#history/' + encodeURIComponent(log.date), excerpt,
-  }));
+  const sources = recent.map(logLink);
   const answer = await answerWithSources(question, sources, signal);
   return { ...answer, recentDates: recent.map(({ log }) => log.date) };
 }

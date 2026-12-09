@@ -12,7 +12,7 @@
 - **核心功能无需账号或 API Key**。安装后即可使用计时、安排、日志、词条和检索。学习资料保存在当前浏览器，支持导出和恢复完整备份。
 - **按日安排 × 番茄钟联动**：按上午/下午/晚上规划任务与练习，当前安排和下一条队列直接显示在计时器中，随时标记完成或记录实践。
 - **多维资料双向回链**：日志、知识词条、项目代码快照与成长实践彼此关联，复习时可一键回到当时的笔记上下文。
-- **可选 AI 辅助**：本地启动并配置 DeepSeek API Key 后，按需启用日志整理、资料检索问答、实践复盘与练习建议。
+- **可选 AI 辅助**。在本机配置 DeepSeek 或 OpenAI 兼容服务后，可按需使用日志整理、资料问答、实践复盘与练习建议。[智能体配置](./docs/SETUP.md#配置学习智能体)
 
 ![今日学习总览](./docs/assets/overview-today.png)
 
@@ -20,7 +20,7 @@
 
 ### 方式一：直接在线预览（零安装）
 
-打开 **[https://41mint.github.io/mintry/](https://41mint.github.io/mintry/)** 即可直接在浏览器体验内置的 Unity 预制体样例工作区（数据保存在当前浏览器，随时可从右下角开发者工具「恢复示例数据」）。在线智能体可以查找资料和回看实践。资料问答、日志整理、实践复盘和练习推荐需要在本机启动 Mintry 并配置 DeepSeek。
+打开 **[https://41mint.github.io/mintry/](https://41mint.github.io/mintry/)** 即可直接在浏览器体验内置的 Unity 预制体样例工作区（数据保存在当前浏览器，随时可从右下角开发者工具「恢复示例数据」）。在线智能体可以查找资料和回看实践。资料问答、日志整理、实践复盘和练习推荐需要在本机启动 Mintry 并配置模型服务。
 
 ### 方式二：本地启动
 
@@ -34,7 +34,7 @@
   ```
 
   详见 [安装与运行固定版本](./docs/SETUP.md#运行固定版本)。
-- **跟进最新改动**：安装 Git 与 Node.js 24 后克隆仓库，双击 `start.bat`（Windows）或 `start.command`（macOS），或运行 `npm run dev:latest`。[安装、启动与 DeepSeek 配置](./docs/SETUP.md)
+- **跟进最新改动**：安装 Git 与 Node.js 24 后克隆仓库，双击 `start.bat`（Windows）或 `start.command`（macOS），或运行 `npm run dev:latest`。[安装、启动与智能体配置](./docs/SETUP.md)
 - **进入本地测试工作区**：启动后访问 `http://localhost:5185/?workspace=knowledge-demo`（或点击右下角开发者工具 →「进入测试工作区」），与个人数据完全隔离。[进入测试工作区说明](./docs/SETUP.md#进入测试工作区)
 
 ### 首次体验路径（3 分钟）
@@ -88,7 +88,7 @@
 **Mintry** (*min + try*) is a **local-first study workbench** built for game development learners. Plan daily study blocks with a linked Pomodoro timer, write illustrated Markdown study logs, and connect knowledge entries, code snapshots, and hands-on practice records into a browsable personal knowledge network.
 
 - **Try online without installing.** The built-in Unity sample workspace saves changes in your browser. The assistant can search resources and browse practice records. [Online demo](https://41mint.github.io/mintry/)
-- **Core features work without an account or API key.** Plan study sessions, use the timer, write logs, explore the knowledge graph, search, and export full JSON backups. For model-powered assistance, run Mintry locally and configure a DeepSeek API key.
+- **Core features work without an account or API key.** Plan study sessions, use the timer, write logs, explore the knowledge graph, search, and export full JSON backups. For model-powered assistance, run Mintry locally and configure DeepSeek or an OpenAI-compatible Chat Completions service.
 - **Run locally (Node.js 24)**:
 
   ```bash

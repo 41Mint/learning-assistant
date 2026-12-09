@@ -49,7 +49,7 @@ test('Pages 保留智能体的本地检索，模型操作提示本机配置', as
   await page.goto('./');
   await page.getByRole('button', { name: '打开学习智能体', exact: true }).click();
   const assistant = page.getByRole('dialog', { name: '学习智能体' });
-  await expect(assistant.getByRole('link', { name: '本地安装与配置' })).toBeVisible();
+  await expect(assistant.getByRole('link', { name: '本地安装与配置' })).toHaveAttribute('href', /#配置学习智能体$/);
   await assistant.getByText('看看可以做什么', { exact: true }).click();
   await assistant.getByRole('button', { name: /^查找资料/ }).click();
   const results = assistant.getByRole('region', { name: '查找资料' });
@@ -59,7 +59,7 @@ test('Pages 保留智能体的本地检索，模型操作提示本机配置', as
 
   await assistant.getByRole('textbox', { name: '输入问题' }).fill('这些记录是怎么验证预制体复用的？');
   await assistant.getByRole('button', { name: '按结果回答', exact: true }).click();
-  await expect(assistant.getByRole('alert')).toHaveText('请在本机启动 Mintry 并配置 DeepSeek 后使用模型功能。');
+  await expect(assistant.getByRole('alert')).toHaveText('请在本机启动 Mintry 并配置模型服务后使用此功能。');
   await expect(results).toBeVisible();
   expect(apiRequests).toEqual([]);
 });

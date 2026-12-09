@@ -5,4 +5,4 @@ contact_links:
     about: 无需安装，直接在浏览器体验内置的 Unity 样例工作区
   - name: 使用指南与安装说明
     url: https://github.com/41Mint/mintry/blob/master/docs/SETUP.md
-    about: 查看本地启动、固定版本运行与 DeepSeek 配置步骤
+    about: 查看本地启动、固定版本运行与学习智能体配置步骤

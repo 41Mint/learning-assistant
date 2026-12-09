@@ -6,6 +6,7 @@ import { useStudyLogStore } from '../../store/studyLogStore';
 import { growthBoardHref } from '../../store/workspaceStore';
 import type { StudyLog } from '../../types';
 import { growthExercises, logLabel } from '../../utils/growth';
+import { recentLogExcerpts } from '../../utils/assistantEvidence';
 import { PRACTICE_IDEAS_LABEL, PRACTICE_RECORDS_LABEL } from '../../utils/growthLabels';
 import { entryNames, normalizedName } from '../../utils/knowledge';
 import { practiceSourceLookup } from '../../utils/practiceReview';
@@ -53,18 +54,20 @@ function matchingLogRecords(log: ReturnType<typeof indexLog>, words: string[]) {
   return hits.length ? hits : [log.day];
 }
 
-export function useResourceSearchResults({ query, scope, includeSource, active, individualPractices = false }: {
+export function useResourceSearchResults({ query, scope, includeSource, active, individualPractices = false, recentLogCount }: {
   query: string;
   scope: SearchScope;
   includeSource: boolean;
   active: boolean;
   individualPractices?: boolean;
+  recentLogCount?: number;
 }): SearchResultSet {
   const logs = useStudyLogStore((state) => state.logs);
   const { entries, error: knowledgeError } = useKnowledgeStore();
   const { data: code, isLoaded: codeLoaded, error: codeError } = useProjectCodeStore();
   const { outcomes, exercises, hiddenPresetIds, groups: growthGroups, error: growthError } = useGrowthStore();
   const words = useMemo(() => searchWords(query), [query]);
+  const logLimit = scope === 'history' && !words.length ? recentLogCount : undefined;
   const records = useMemo(() => {
     if (!active) return { history: [], knowledge: [], code: [], path: [] };
     const projects = new Map(code.projects.map((project) => [project.id, project.name]));
@@ -90,8 +93,11 @@ export function useResourceSearchResults({ query, scope, includeSource, active, 
           evidence: { kind: 'practice', text: practice.note },
         });
       });
+    const history = logLimit
+      ? recentLogExcerpts(logs, logLimit).map(({ log }) => log)
+      : logs.toSorted((a, b) => b.date.localeCompare(a.date));
     return {
-      history: [...logs].sort((a, b) => b.date.localeCompare(a.date)).map(indexLog),
+      history: history.map(indexLog),
       knowledge: [...entries].sort((a, b) => a.title.localeCompare(b.title, 'zh-CN')).map((entry) => searchable({
         href: '#knowledge/' + encodeURIComponent(entry.id), title: entry.title, detail: entry.category, fields: entrySearchFields(entry), names: entryNames(entry),
         evidence: { kind: 'entry', text: entry.content },
@@ -120,7 +126,7 @@ export function useResourceSearchResults({ query, scope, includeSource, active, 
         }),
       ],
     };
-  }, [logs, entries, code, outcomes, exercises, hiddenPresetIds, growthGroups, includeSource, individualPractices, active]);
+  }, [logs, entries, code, outcomes, exercises, hiddenPresetIds, growthGroups, includeSource, individualPractices, active, logLimit]);
   const groups = useMemo(() => {
     const exactQuery = normalizedName(query);
     return RESOURCE_GROUPS.filter(({ page }) => scope === 'all' || scope === page).map(({ page, label }) => {

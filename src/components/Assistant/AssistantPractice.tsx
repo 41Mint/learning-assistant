@@ -127,7 +127,7 @@ export default function AssistantPractice({ selection, query, onNavigate }: {
             <p>{suggestedGoal}</p>
           </div>}
         </> : !IS_PAGES_PREVIEW && review?.status !== 'pending' && <p className="knowledge-muted">{codeLoaded && !hasEvidence
-          ? '补充实践备注或关联资料后可生成复盘。' : '复盘会把这次实践和关联资料的摘录发送给 DeepSeek。'}</p>}
+          ? '补充实践备注或关联资料后可生成复盘。' : '复盘会把这次实践和关联资料的摘录发送给你配置的模型服务。'}</p>}
         <div className="code-actions" role="group" aria-label="实践复盘操作">
           {suggestedGoal && !editingGoal && <button ref={goalAction} type="button" className="note-button"
             onClick={() => proposeGoal(current.href, suggestedGoal)}>用作当前目标</button>}

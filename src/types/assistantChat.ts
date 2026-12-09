@@ -19,6 +19,7 @@ export interface ChatMessage {
 
 export type ConversationAction =
   | { kind: 'review'; date: string; focus?: string; generate?: boolean }
+  | { kind: 'findLog'; query: string; recentCount?: number }
   | { kind: 'findEntry' | 'findPractice' | 'findResources'; query: string }
   | { kind: 'recommend'; focus?: string; generate?: boolean; recentLogs?: boolean }
   | { kind: 'code' };
@@ -26,6 +27,11 @@ export type ConversationAction =
 export function readConversationAction(value: unknown): ConversationAction | undefined {
   if (!reviewRecord(value)) return;
   if (value.kind === 'review') return { kind: 'review', date: reviewText(value.date, 40), focus: reviewText(value.focus, 500), generate: value.generate !== false };
+  if (value.kind === 'findLog') {
+    const count = value.recentCount;
+    return { kind: 'findLog', query: reviewText(value.query, 160),
+      recentCount: typeof count === 'number' && Number.isSafeInteger(count) && count > 0 ? count : undefined };
+  }
   if (value.kind === 'findEntry' || value.kind === 'findPractice' || value.kind === 'findResources') {
     return { kind: value.kind, query: reviewText(value.query, 160) };
   }
