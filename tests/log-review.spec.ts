@@ -422,21 +422,49 @@ test('改变整理范围会重新查询，正文变化后需要重新生成或�
   await expect(page.getByText('补了一句。', { exact: true })).toBeVisible();
 });
 
-test('资料不足和接口失败都有反馈，正文仍可保存', async ({ page }) => {
+test('日期占位日志只提示一次，整理与追问均在本地结束', { tag: '@pr' }, async ({ page }) => {
+  await seedReview(page, `### ${date}\n\n`);
+  let modelRequests = 0;
+  await page.route('**/api/**', (route) => { modelRequests += 1; return route.abort(); });
+  await page.goto('/');
+  await page.getByRole('button', { name: '打开学习智能体' }).click();
+  const assistant = page.getByRole('dialog', { name: '学习智能体' });
+  const question = assistant.getByRole('textbox', { name: '输入问题' });
+  await question.fill(`整理 ${date} 的日志`);
+  await question.press('Enter');
+  await expect(assistant.getByText(`整理日志 · ${date}`, { exact: true })).toBeVisible();
+  const emptyMessage = assistant.getByText('这篇日志还没有可整理的正文。补写正文后可以继续整理。', { exact: true });
+  await expect(emptyMessage).toBeVisible();
+  await expect(assistant.getByRole('button', { name: /生成.*建议/ })).toHaveCount(0);
+
+  await question.fill('从这篇日志提炼词条');
+  await question.press('Enter');
+  await expect(question).toHaveValue('');
+  await expect(emptyMessage).toHaveCount(1);
+  expect(modelRequests).toBe(0);
+});
+
+test('图片日志补写正文后可整理，资料不足的反馈只显示一次，正文仍可保存', async ({ page }) => {
   let failed = false;
   await page.route('**/api/log-review', async (route) => {
-    if (failed) { await route.fulfill({ status: 502, json: { error: 'DeepSeek 暂时不可用，请重试。' } }); return; }
+    if (failed) { await route.fulfill({ status: 502, json: { error: '模型服务暂时无法完成请求，请稍后重试。' } }); return; }
     const input: LogReviewRequest = route.request().postDataJSON();
     await route.fulfill({ json: input.stage === 'plan' ? { queries: [] } : { summary: '这篇日志缺少可整理的具体内容。', suggestions: [] } });
   });
-  const { editor, assistant, close } = await openReview(page, '今天简单看了教程。');
+  const { editor, assistant, close } = await openReview(page, '## 学习截图\n\n![截图](local-image)');
+  const review = assistant.getByRole('region', { name: '日志整理建议', exact: true });
+  await expect(review.getByText('这篇日志还没有可整理的正文。补写正文后可以继续整理。', { exact: true })).toBeVisible();
+  await expect(assistant.getByRole('button', { name: '生成整理建议', exact: true })).toHaveCount(0);
+  await editor.getByRole('textbox', { name: '历史学习内容', exact: true }).fill('今天简单看了教程。');
   await assistant.getByRole('button', { name: '生成整理建议', exact: true }).click();
-  await expect(assistant.getByText('这篇日志缺少可整理的具体内容。').first()).toBeVisible();
+  const summary = assistant.getByText('这篇日志缺少可整理的具体内容。', { exact: true });
+  await expect(summary).toHaveCount(1);
+  await expect(summary).toBeVisible();
   await expect(assistant.getByText('管理建议', { exact: true })).toHaveCount(0);
   await expect(assistant.getByRole('checkbox')).toHaveCount(0);
   failed = true;
   await assistant.getByRole('button', { name: '重新生成建议', exact: true }).click();
-  await expect(assistant.getByRole('alert')).toHaveText('DeepSeek 暂时不可用，请重试。');
+  await expect(assistant.getByRole('alert')).toHaveText('模型服务暂时无法完成请求，请稍后重试。');
   await close.click();
   await editor.getByRole('textbox', { name: '历史学习内容', exact: true }).fill('补充学习记录');
   await editor.getByRole('button', { name: '保存补充', exact: true }).click();
@@ -534,7 +562,7 @@ test('自由问答保留追问，只有显式勾选时才引用当前日志草�
   let fail = false;
   await page.route('**/api/assistant-chat', async (route) => {
     calls.push(route.request().postDataJSON());
-    if (fail) await route.fulfill({ status: 502, json: { error: 'DeepSeek 暂时不可用，请重试。' } });
+    if (fail) await route.fulfill({ status: 502, json: { error: '模型服务暂时无法完成请求，请稍后重试。' } });
     else await route.fulfill({ json: { answer: `**回复 ${calls.length}**\n\nPPU 是每单位像素数。` } });
   });
   const { editor, assistant, launcher, close } = await openReview(page);
@@ -576,7 +604,7 @@ test('自由问答保留追问，只有显式勾选时才引用当前日志草�
   fail = true;
   await input.fill('再举一个例子');
   await input.press('Enter');
-  await expect(assistant.getByRole('alert')).toHaveText('DeepSeek 暂时不可用，请重试。');
+  await expect(assistant.getByRole('alert')).toHaveText('模型服务暂时无法完成请求，请稍后重试。');
   expect(calls[3].log).toBeUndefined();
   expect(calls[3].history).toHaveLength(4);
   await expect(input).toHaveValue('再举一个例子');
@@ -908,14 +936,17 @@ test('资料问答说明证据缺口，未匹配时跳过生成，并拒绝无�
   expect(stages).toEqual(['plan', 'answer', 'plan', 'plan', 'answer']);
 });
 
-test('近期请求在日志整理中也能打开实践，并按最近有正文的日期总结和推荐', async ({ page }) => {
+test('近期日志按实际日期统计，与实践分开检索并支持总结和推荐', { tag: '@pr' }, async ({ page }) => {
   const first = '2025-05-21';
-  const dates = [first, '2025-05-16', '2025-05-02'];
+  const dates = [first, '2025-05-18', '2025-05-02'];
+  await page.clock.setFixedTime(new Date('2025-05-24T12:00:00+08:00'));
   await page.addInitScript(({ dates }) => {
     const log = (date: string, content: string, updatedAt = 1) => ({ id: date, date, content, updatedAt, createdAt: 1,
       duration: 20, tags: [], knowledgePoints: [] });
     localStorage.setItem('learning-assistant:study-logs', JSON.stringify([
       log('2025-05-23', '### 2025-05-23'),
+      log('2025-05-24', '## 只有小节标题'),
+      log('2025-05-25', '先写好的学习计划内容。'),
       log(dates[1], '调试了两个场景的预制体引用。'),
       log('2025-05-22', '### 2025-05-22\n\n![截图](local-image)'),
       log(dates[0], '记录了碰撞检测与生成点的位置。 ![截图](ignored-media)'),
@@ -956,6 +987,33 @@ test('近期请求在日志整理中也能打开实践，并按最近有正文�
   await expect(assistant.getByRole('textbox', { name: '检索关键词' })).toHaveValue('');
   expect(summaries).toHaveLength(0);
 
+  await ask('我最近写了几篇日志');
+  const counts = assistant.getByRole('region', { name: '近期日志统计' });
+  await expect(counts.last().getByText('最近 7 天（2025-05-18 至 2025-05-24）共有 2 篇有正文的学习日志。', { exact: true })).toBeVisible();
+  await expect(counts.last().getByRole('link')).toHaveText(dates.slice(0, 2));
+  await expect(practices).toHaveCount(0);
+
+  await ask('过去两天我写了多少篇学习日志');
+  await expect(counts.last().getByText('最近 2 天（2025-05-23 至 2025-05-24）共有 0 篇有正文的学习日志。', { exact: true })).toBeVisible();
+  await expect(counts.last().getByRole('link')).toHaveCount(0);
+  expect(summaries).toHaveLength(0);
+
+  await ask('列出最近有实质性内容的几篇日志');
+  const recentLogs = assistant.getByRole('region', { name: '学习日志', exact: true });
+  await expect(assistant.getByRole('combobox', { name: '资料类型' })).toHaveValue('history');
+  await expect(recentLogs.getByRole('link')).toHaveText(dates);
+  await expect(practices).toHaveCount(0);
+  expect(summaries).toHaveLength(0);
+
+  await ask('列出最近有正文的两篇日志');
+  await expect(recentLogs.getByRole('link')).toHaveText(dates.slice(0, 2));
+  await ask('我最近写了哪几篇日志');
+  await expect(recentLogs.getByRole('link')).toHaveText(dates);
+  await ask('查找预制体相关的学习日志');
+  await expect(assistant.getByRole('textbox', { name: '检索关键词' })).toHaveValue('预制体');
+  await expect(recentLogs.getByRole('link')).toHaveText(dates.slice(1));
+  expect(summaries).toHaveLength(0);
+
   await ask('总结一下近几天的学习内容');
   const summary = assistant.getByRole('region', { name: '最近学习总结' });
   await expect(summary.last().getByText(`总结依据 ${dates.join('、')}`, { exact: true })).toBeVisible();
@@ -964,7 +1022,7 @@ test('近期请求在日志整理中也能打开实践，并按最近有正文�
   await expect(summary.last().getByText(`总结依据 ${dates.slice(0, 2).join('、')}`, { exact: true })).toBeVisible();
   expect(summaries.map((input) => input.stage === 'answer' ? input.sources.map(({ title }) => title) : undefined))
     .toEqual([dates, dates.slice(0, 2)]);
-  expect(JSON.stringify(summaries)).not.toMatch(/ignored-media|2025-05-22|2025-05-23|较早的日志/);
+  expect(JSON.stringify(summaries)).not.toMatch(/ignored-media|2025-05-22|2025-05-23|2025-05-24|较早的日志/);
 
   await ask('结合最近的学习内容给出今天的练习建议');
   const suggestion = assistant.getByRole('article', { name: '验证生成点和碰撞范围' });

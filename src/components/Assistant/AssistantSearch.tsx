@@ -8,7 +8,16 @@ import AssistantSourceLink from './AssistantSourceLink';
 import AssistantPractice from './AssistantPractice';
 
 export function AssistantSearchAnswer({ answer, onNavigate }: { answer: ResourceAnswer; onNavigate: () => void }) {
-  const { result, sources, filter, recentDates } = answer;
+  const { result, sources, filter, recentDates, logCount } = answer;
+  if (logCount) return <section className="assistant-evidence-panel" aria-label="近期日志统计">
+    <p>最近 {logCount.days} 天（{logCount.from} 至 {logCount.to}）共有 {logCount.total} 篇有正文的学习日志。</p>
+    {logCount.total > sources.length && <p className="knowledge-muted">显示最近 {sources.length} 篇</p>}
+    {sources.length > 0 && <ul className="growth-source-list" aria-label="这段时间的学习日志">
+      {sources.map((source) => <li key={source.href}>
+        <AssistantSourceLink href={source.href} label={source.title} onNavigate={onNavigate} />
+      </li>)}
+    </ul>}
+  </section>;
   return <section className="assistant-evidence-panel" aria-label={recentDates ? '最近学习总结' : '资料回答'}>
     {!sources.length && <p>{recentDates ? '还没有可总结的学习日志正文。' : filter ? `「${filter.label}」的筛选结果中没有可引用的摘录。可以调整关键词或资料类型再试。`
       : '没有找到与问题匹配的本地资料摘录。可以调整关键词或资料类型再试。'}</p>}
@@ -54,7 +63,7 @@ export default function AssistantSearch({ query, scope, context, onQuery, onScop
         <option value="path">实践记录</option>
       </select>
     </label>
-    {!IS_PAGES_PREVIEW && <p className="knowledge-muted">{context.filterLabel ? '下方提问使用当前结果。' : '直接提问可查找相关资料。'}发送时会将问题和最多六条摘录交给 DeepSeek。</p>}
+    {!IS_PAGES_PREVIEW && <p className="knowledge-muted">{context.filterLabel ? '下方提问使用当前结果。' : '直接提问可查找相关资料。'}发送时会将问题和最多六条摘录交给你配置的模型服务。</p>}
     {context.filterLabel && <SearchResults query={query} results={context.results} limit={RESOURCE_ANSWER_SOURCE_LIMIT}
       onOpen={(newTab) => { if (!newTab) onNavigate(); }}
       renderPracticeReview={(selection) => <AssistantPractice selection={selection} query={query} onNavigate={onNavigate} />} />}

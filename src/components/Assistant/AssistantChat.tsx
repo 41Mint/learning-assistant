@@ -17,7 +17,7 @@ import { useSkillTreeStore } from '../../store/skillTreeStore';
 import { useTaskStore } from '../../store/taskStore';
 import { fetchAssistantApi } from '../../utils/assistantApi';
 import { describeScript, lineLabel, surroundingCode } from '../../utils/assistantCode';
-import { answerFromResources, summarizeRecentLogs } from '../../utils/resourceAnswer';
+import { answerFromResources, countRecentLogs, summarizeRecentLogs } from '../../utils/resourceAnswer';
 import type { ResourceAnswer, ResourceQuestionContext } from '../../utils/resourceAnswer';
 import { IS_PAGES_PREVIEW } from '../../utils/workspaceMode';
 import GrowthGroupingPlan from './GrowthGroupingPlan';
@@ -160,10 +160,13 @@ export default function AssistantChat({ source, active, onAction, codeExcerpt, o
     const askResources = shortcut ? undefined : resourceQuestion;
     const localAction = assistantAction(text, !askResources && (!review || shortcut));
     const recentSummary = localAction?.kind === 'summarizeRecent' ? localAction : undefined;
-    const action = localAction?.kind === 'summarizeRecent' ? undefined : localAction;
-    const switchToRecent = (action?.kind === 'findPractice' && !action.query) || (action?.kind === 'recommend' && action.recentLogs);
-    if (action && (shortcut || !review || switchToRecent)
-      && (shortcut || switchToRecent || toolActive || (!codeExcerpt && !growthReference) || (action.kind === 'recommend' && !topicId))) {
+    const recentCount = localAction?.kind === 'countRecentLogs' ? localAction : undefined;
+    const action = localAction?.kind === 'summarizeRecent' || localAction?.kind === 'countRecentLogs' ? undefined : localAction;
+    const switchContext = action?.kind === 'findLog' || (action?.kind === 'review' && Boolean(action.date))
+      || (action?.kind === 'findPractice' && !action.query)
+      || (action?.kind === 'recommend' && action.recentLogs);
+    if (action && (shortcut || !review || switchContext)
+      && (shortcut || switchContext || toolActive || (!codeExcerpt && !growthReference) || (action.kind === 'recommend' && !topicId))) {
       setTurns((previous) => [...previous, { question: text, answer: action.kind === 'review'
         ? '我来整理日志。若不确定是哪篇，可以告诉我日期。' : '', action }]);
       setError('');
@@ -172,14 +175,14 @@ export default function AssistantChat({ source, active, onAction, codeExcerpt, o
         : action.kind === 'recommend' && !shortcut ? { ...action, generate: true } : action);
       return;
     }
-    const contextualAnswer = !shortcut && !recentSummary && onContextMessage?.(text);
+    const contextualAnswer = !shortcut && !recentSummary && !recentCount && onContextMessage?.(text);
     if (contextualAnswer) {
       setTurns((previous) => [...previous, { question: text, answer: contextualAnswer }]);
       setQuestion('');
       setError('');
       return;
     }
-    const usesLocalSources = Boolean(recentSummary || askResources);
+    const usesLocalSources = Boolean(recentSummary || recentCount || askResources);
     if (!review && !usesLocalSources && wholeScript && !script) {
       setError('脚本快照已不可用，请重新选择。');
       return;
@@ -191,7 +194,7 @@ export default function AssistantChat({ source, active, onAction, codeExcerpt, o
     const current = new AbortController();
     controller.current = current;
     setError('');
-    if (recentSummary && toolActive) onReturnToChat();
+    if ((recentSummary || recentCount) && toolActive) onReturnToChat();
     const sourceInfo = usesLocalSources ? undefined : review ? { id: 'review:' + review.id, label: review.reference
       ? `${review.date} · 建议 ${review.reference.id}「${review.reference.label}」` : review.date }
       : codeExcerpt && codeLabel ? { id: 'code:' + codeExcerpt.id, label: codeLabel }
@@ -207,7 +210,8 @@ export default function AssistantChat({ source, active, onAction, codeExcerpt, o
     const log = attached && { date: attached.date, text: attached.text.slice(0, LOG_REVIEW_MAX_TEXT) };
     const code = fragment && { path: fragment.path, text: fragment.text, startLine: fragment.startLine, endLine: fragment.endLine, context: includedContext };
     try {
-      const resourceRequest = recentSummary ? summarizeRecentLogs(text, recentSummary.count, current.signal)
+      const resourceRequest = recentCount ? countRecentLogs(recentCount.days)
+        : recentSummary ? summarizeRecentLogs(text, recentSummary.count, current.signal)
         : askResources ? answerFromResources(text, askResources, current.signal) : undefined;
       if (resourceRequest) {
         const resourceAnswer = await resourceRequest;
@@ -343,7 +347,7 @@ export default function AssistantChat({ source, active, onAction, codeExcerpt, o
           onChange={(event) => setReference(event.target.checked ? source.id : null)} />
         引用当前日志 · {source.date}{source.draft ? '（草稿）' : ''}
       </label>}
-      {!IS_PAGES_PREVIEW && !toolActive && attached && <p className="knowledge-muted">发送时会将引用的{attached.draft ? '草稿' : '日志'}文字交给 DeepSeek。{attached.text.length > LOG_REVIEW_MAX_TEXT && `只发送前 ${LOG_REVIEW_MAX_TEXT} 个字符。`}</p>}
+      {!IS_PAGES_PREVIEW && !toolActive && attached && <p className="knowledge-muted">发送时会将引用的{attached.draft ? '草稿' : '日志'}文字交给你配置的模型服务。{attached.text.length > LOG_REVIEW_MAX_TEXT && `只发送前 ${LOG_REVIEW_MAX_TEXT} 个字符。`}</p>}
       {!toolActive && prompts.length > 0 && <div className="assistant-prompts" role="group" aria-label="快捷问题">{prompts.map((prompt) => (
         <button key={prompt} type="button" className="assistant-prompt" disabled={Boolean(pending)} onClick={() => {
           setQuestion(prompt);

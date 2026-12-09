@@ -1,9 +1,10 @@
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useKnowledgeStore } from '../../store/knowledgeStore';
 import { LOG_REVIEW_MAX_TEXT, conciseLimit, draftLength, wantsConciseDrafts } from '../../types/logReview';
 import type { LogReviewSuggestion } from '../../types/logReview';
 import type { ReviewEdit, ReviewField, ReviewItem } from '../../types/reviewConversation';
 import { converseAboutLog, organizeLog } from '../../utils/logReview';
+import { hasLogBodyText } from '../../utils/studyLogs';
 import { IS_PAGES_PREVIEW } from '../../utils/workspaceMode';
 import { AssistantSlots } from '../Assistant/assistantSlots';
 import type { ReviewConversation, ReviewReply } from '../Assistant/assistantSlots';
@@ -13,6 +14,8 @@ import type { ReviewMenuAnchor } from './ReviewSuggestionMenu';
 
 interface ReviewRow { suggestion: LogReviewSuggestion; checked: boolean; saved?: boolean }
 type Change = { id: number; before: LogReviewSuggestion; after: LogReviewSuggestion };
+const emptyLogMessage = '这篇日志还没有可整理的正文。补写正文后可以继续整理。';
+const noSuggestionsMessage = '这篇日志暂时没有可新增的词条、标签或关联。';
 const labels: Record<ReviewField, string> = { title: '名称', content: '正文', category: '分类', tag: '标签', note: '关联说明' };
 const explainOnly = (text: string) => /(?:为什么|为何|什么原因|怎么来的|是什么意思)/u.test(text)
   && !/[，。；;]\s*(?:请|帮我|把|顺便|然后|也|另外)/u.test(text);
@@ -79,6 +82,7 @@ export default function LogReviewPanel({ logId, date, content, formId, onSelecti
     setReviewReference((current) => current?.formId === formId && current.logId === logId ? undefined : current);
   }, [formId, logId, setReviewReference]);
   useEffect(() => () => request.current?.abort(), []);
+  const hasBody = useMemo(() => hasLogBodyText(content.slice(0, LOG_REVIEW_MAX_TEXT), date), [content, date]);
   const stale = Boolean(result && result.text !== content);
   const referenceId = reviewReference?.formId === formId && reviewReference.logId === logId ? reviewReference.id : undefined;
   const label = (item: LogReviewSuggestion) => item.kind === 'tag' ? item.tag
@@ -107,7 +111,7 @@ export default function LogReviewPanel({ logId, date, content, formId, onSelecti
     onSelection?.(next.filter(({ checked, saved }) => checked && !saved).map(({ suggestion }) => suggestion), result?.text ?? content);
   };
   const generate = async (focus: string, signal: AbortSignal) => {
-    if (!content.trim()) throw new Error('这篇日志还没有内容可整理。');
+    if (latestContent.current !== content) throw new Error('日志正文在整理时已修改，原草稿已保留。');
     setPhase('读取日志');
     const next = await organizeLog(logId, content, focus, signal, () => setPhase('查询资料并生成草稿'));
     signal.throwIfAborted();
@@ -118,11 +122,12 @@ export default function LogReviewPanel({ logId, date, content, formId, onSelecti
     setReviewReference((current) => current?.formId === formId && current.logId === logId ? undefined : current);
     onSelection?.([], content);
     pendingSave.current = undefined;
-    setResult({ text: content, summary: next.summary, queries: next.queries, matches: next.context.entries.length });
+    const summary = next.summary || (next.suggestions.length ? '' : noSuggestionsMessage);
+    setResult({ text: content, summary, queries: next.queries, matches: next.context.entries.length });
     setRows(next.suggestions.map((suggestion) => ({ suggestion, checked: false })));
     return next.suggestions.length
       ? `已根据 ${date} 的日志整理出 ${next.suggestions.length} 项草稿，尚未保存。可以继续说想改哪一项，或保存哪几项。`
-      : next.summary || '这篇日志暂时没有可新增的词条、标签或关联。';
+      : '';
   };
   const commit = async (ids: number[], includeLog: boolean, signal: AbortSignal) => {
     signal.throwIfAborted();
@@ -148,6 +153,7 @@ export default function LogReviewPanel({ logId, date, content, formId, onSelecti
   const respond: ReviewConversation['respond'] = (question, history, signal) => run('正在理解这条消息', async (active): Promise<ReviewReply> => {
     const confirmation = pendingSave.current;
     pendingSave.current = undefined;
+    if (!hasBody) return { answer: '' };
     if (confirmation?.rows === rows && affirmative(question)) return { answer: await commit(confirmation.ids, false, active) };
 
     const items = rows.map(({ suggestion, checked, saved }, index): ReviewItem => ({
@@ -194,6 +200,7 @@ export default function LogReviewPanel({ logId, date, content, formId, onSelecti
   }, signal);
 
   const startGeneration = (focus = '') => {
+    if (!hasBody) return;
     void run('读取日志', (signal) => generate(focus, signal)).then(setStatus).catch((problem: unknown) => {
       if (!(problem instanceof DOMException && problem.name === 'AbortError')) setError(problem instanceof Error ? problem.message : '无法整理日志。');
     });
@@ -211,22 +218,23 @@ export default function LogReviewPanel({ logId, date, content, formId, onSelecti
     .sort((a, b) => a.localeCompare(b, 'zh-CN')).map((category) => ({ id: category, label: category }));
   const menuRow = menu && rows[menu.id - 1];
   return <section className="log-review" aria-label="日志整理建议" id={formId} data-preserves-on-navigation>
-    {!IS_PAGES_PREVIEW && <p className="knowledge-muted">{result ? '可按编号或名称直接修改、保存，也可点卡片查看详情。继续对话时，这批草稿会发给 DeepSeek 作为上下文。'
-      : '可以直接说「从这篇日志提炼词条」。整理时会将日志文字和相关资料名称发给 DeepSeek。'}</p>}
+    {!hasBody && <p role="status">{emptyLogMessage}</p>}
+    {hasBody && !IS_PAGES_PREVIEW && (!result || rows.length > 0) && <p className="knowledge-muted">{result ? '可按编号或名称直接修改、保存，也可点卡片查看详情。继续对话时，这批草稿会作为上下文发送给你配置的模型服务。'
+      : '可以直接说「从这篇日志提炼词条」。整理时会将日志文字和相关资料名称发送给你配置的模型服务。'}</p>}
     {content.length > LOG_REVIEW_MAX_TEXT && <p className="knowledge-muted">整理时最多读取前 {LOG_REVIEW_MAX_TEXT} 个字符。</p>}
     {phase && <p role="status">{phase}…</p>}
-    {error && <p role="alert">{error}</p>}
-    {status && <p role="status">{status}</p>}
+    {hasBody && error && <p role="alert">{error}</p>}
+    {hasBody && status && <p role="status">{status}</p>}
     <div className="code-actions">
       {phase ? <button type="button" className="note-button secondary" onClick={() => request.current?.abort()}>停止</button>
-        : <button type="button" className={available.length ? 'note-button secondary' : 'note-button'} onClick={() => startGeneration()}>
+        : hasBody && <button type="button" className={available.length ? 'note-button secondary' : 'note-button'} onClick={() => startGeneration()}>
           {result ? '重新生成建议' : '生成整理建议'}
         </button>}
       {onReturn && <button type="button" className="note-button secondary" onClick={onReturn}>返回日志</button>}
     </div>
-    {result && <div aria-label="日志整理结果">
+    {hasBody && result && <div aria-label="日志整理结果">
       {stale && <p role="status">正文已变化，可在对话中要求重新整理。</p>}
-      <p>{result.summary}</p>
+      {result.summary && <p role={rows.length ? undefined : 'status'}>{result.summary}</p>}
       {canManage && <details className="log-review-manage" open={managing}
         onToggle={(event) => setManaging(event.currentTarget.open)}>
         <summary>管理建议</summary>

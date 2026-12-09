@@ -64,7 +64,7 @@ export default function GrowthSuggestions({ domain, focus, recentLogs, groupId, 
           {domainOptions.map((item) => <option key={item}>{item}</option>)}
         </select>
       </label>
-      {!IS_PAGES_PREVIEW && <small className="growth-muted">生成时会将{groupName && '卡组名称、'}偏好、已有成果标题及选取的资料摘要发送给 DeepSeek。</small>}
+      {!IS_PAGES_PREVIEW && <small className="growth-muted">生成时会将{groupName && '卡组名称、'}偏好、已有成果标题及选取的资料摘要发送给你配置的模型服务。</small>}
       <div className="code-actions">
         {running ? <button type="button" className="note-button secondary" onClick={() => {
           controller.current?.abort(); controller.current = null; setRunning(false);

@@ -1,6 +1,6 @@
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
-import type { Heading, PhrasingContent } from 'mdast';
+import type { Heading, Nodes, PhrasingContent } from 'mdast';
 import type { StudyLog, StudyLogSection, TrashedStudyLog } from '../types';
 import { generateId, getTodayDate, STORAGE_KEYS } from './storage';
 
@@ -107,4 +107,15 @@ export function createTodayLogDraft(date = getTodayDate()): StudyLog {
 export function isEmptyLogContent(content: string, date: string): boolean {
   const text = content.trim();
   return text === '' || text === `### ${date}`;
+}
+
+export function hasLogBodyText(content: string, date: string): boolean {
+  if (isEmptyLogContent(content, date)) return false;
+  const hasText = (node: Nodes): boolean => {
+    if (node.type === 'heading') return false;
+    if (node.type === 'text') return node.value.split(/\r?\n/u).some((line) => Boolean(line.trim() && line.trim() !== date));
+    if (node.type === 'code' || node.type === 'inlineCode') return Boolean(node.value.trim());
+    return 'children' in node && node.children.some(hasText);
+  };
+  return markdown.parse(content).children.some(hasText);
 }

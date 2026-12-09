@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import type { GrowthDomain, SavedExercise, StudyLog } from '../../types';
+import { RESOURCE_ANSWER_SOURCE_LIMIT } from '../../types/resourceAnswer';
 import { useGrowthStore } from '../../store/growthStore';
 import { useStudyLogStore } from '../../store/studyLogStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { useKnowledgeStore } from '../../store/knowledgeStore';
 import { isOpenSelect } from '../../utils/selectPicker';
 import { getStorageItem, setStorageItem } from '../../utils/storage';
+import { RECENT_STUDY_LOG_COUNT } from '../../utils/assistantEvidence';
 import { IS_PAGES_PREVIEW, STORAGE_PREFIX } from '../../utils/workspaceMode';
 import AssistantChat from './AssistantChat';
 import AssistantReviewPicker from './AssistantReviewPicker';
@@ -26,6 +28,7 @@ import type { Frame, Point } from './assistantGeometry';
 
 const positionKey = STORAGE_PREFIX + 'assistant-position';
 const frameKey = STORAGE_PREFIX + 'assistant-window';
+const searchScopes = { findEntry: 'knowledge', findLog: 'history', findPractice: 'path', findResources: 'all' } as const;
 type DragKind = 'launcher' | 'move' | 'resize';
 interface Gesture { kind: DragKind; pointer: number; start: Point; origin: Frame; moved: boolean }
 interface Menu extends Point { trigger: HTMLElement; launcher: boolean }
@@ -54,6 +57,7 @@ export default function AssistantDock({ activePage, activeLog, onStart, onRecord
   const reviewPanels = useRef(new Map<string, ReviewConversation>());
   const [searchQuery, setSearchQuery] = useState('');
   const [searchScope, setSearchScope] = useState<SearchScope>('all');
+  const [recentLogCount, setRecentLogCount] = useState<number>();
   const [recommendationDomain, setRecommendationDomain] = useState<GrowthDomain | ''>('');
   const [recommendationGroupId, setRecommendationGroupId] = useState<string>();
   const [recommendationFocus, setRecommendationFocus] = useState('');
@@ -89,8 +93,10 @@ export default function AssistantDock({ activePage, activeLog, onStart, onRecord
   const editingLog = activeLog?.editing ? activeLog : undefined;
   const tab = mode ?? (editingLog ? 'review' : 'chat');
   const searchResults = useResourceSearchResults({ query: searchQuery, scope: searchScope, includeSource: true,
-    active: tab === 'search', individualPractices: true });
-  const filterLabel = searchResults.words.length ? searchQuery.trim() : searchScope === 'path' ? '最近的实践' : undefined;
+    active: tab === 'search', individualPractices: true, recentLogCount });
+  const filterLabel = searchResults.words.length ? searchQuery.trim()
+    : searchScope === 'path' ? '最近的实践'
+    : searchScope === 'history' && recentLogCount ? '最近有正文的学习日志' : undefined;
   const resourceQuestion = { results: searchResults, filterLabel };
   const reviewTargetId = reviewId ?? editingLog?.log.id;
   const reviewKind = (['today', 'history'] as const).find((kind) => reviewTargetId && drafts[kind]?.id === reviewTargetId);
@@ -282,10 +288,12 @@ export default function AssistantDock({ activePage, activeLog, onStart, onRecord
       if (target) setRecentReviews((recent) => [...recent.filter((id) => id !== target), target].slice(-4));
       setDateQuery(action.date);
       setChoosingLog(!target);
-    } else if (action.kind === 'findEntry' || action.kind === 'findResources' || action.kind === 'findPractice') {
+    } else if (action.kind === 'findEntry' || action.kind === 'findLog' || action.kind === 'findResources' || action.kind === 'findPractice') {
       setMode('search');
       setSearchQuery(action.query);
-      setSearchScope(action.kind === 'findEntry' ? 'knowledge' : action.kind === 'findPractice' ? 'path' : 'all');
+      setSearchScope(searchScopes[action.kind]);
+      setRecentLogCount(action.kind === 'findLog' && !action.query
+        ? Math.min(action.recentCount ?? RECENT_STUDY_LOG_COUNT, RESOURCE_ANSWER_SOURCE_LIMIT) : undefined);
     } else {
       setMode('chat');
       setPickingCode(true);
@@ -427,8 +435,8 @@ export default function AssistantDock({ activePage, activeLog, onStart, onRecord
           </div>
         </header>
         {IS_PAGES_PREVIEW && <p className="assistant-preview-notice">
-          在线样例可查找资料和回看实践。模型功能需要在本机配置 DeepSeek。
-          <a href="https://github.com/41Mint/mintry/blob/master/docs/SETUP.md#配置-deepseek" target="_blank" rel="noopener">本地安装与配置</a>
+          在线样例可查找资料和回看实践。模型功能需要在本机配置模型服务。
+          <a href="https://github.com/41Mint/mintry/blob/master/docs/SETUP.md#配置学习智能体" target="_blank" rel="noopener">本地安装与配置</a>
         </p>}
         <div className="assistant-chat-host">
           <AssistantChat source={source} active={open} onAction={runAction}
@@ -478,8 +486,9 @@ export default function AssistantDock({ activePage, activeLog, onStart, onRecord
           </div>)}
         </div>
         {tab === 'search' && <div className="assistant-tool-panel">
-          <AssistantSearch query={searchQuery} scope={searchScope} context={resourceQuestion} onQuery={setSearchQuery}
-            onScope={setSearchScope} onNavigate={minimize} />
+          <AssistantSearch query={searchQuery} scope={searchScope} context={resourceQuestion}
+            onQuery={(query) => { setSearchQuery(query); setRecentLogCount(undefined); }}
+            onScope={(scope) => { setSearchScope(scope); setRecentLogCount(undefined); }} onNavigate={minimize} />
         </div>}
         <div className="assistant-tool-panel" hidden={tab !== 'recommend'}>
           <input className="workspace-input assistant-inline-filter" aria-label="练习偏好（可选）" placeholder="练习偏好（可选）"
