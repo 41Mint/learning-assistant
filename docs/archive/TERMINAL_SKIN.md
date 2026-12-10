@@ -1,4 +1,6 @@
-# 终端风格
+# 终端风格（归档记录）
+
+> 本文为 2026-11-29 首次引入终端风格时的设计与验收记录，现已归档。当前四种外观风格与样式边界约定请以 [前端样式与交互约定](../FRONTEND_GUIDE.md#界面外观与风格) 为准。
 
 终端风格是叠加在日间、夜间主题之上的外观层。它不改动数据和交互流程，只改变颜色、形状和装饰。经典风格保持原样，两种风格可随时切换对比。
 
@@ -24,10 +26,10 @@
 
 | 部分 | 位置 |
 | --- | --- |
-| 主题状态与持久化 | [`useAppTheme`](../src/components/common/useAppTheme.ts)，键 `learning-assistant:appearance`（兼容旧 `theme` / `skin` 键） |
-| 首次绘制 | [`index.html`](../index.html) 与主题一起读取 |
-| 切换入口 | [侧栏导航](../src/components/common/WorkspaceNavigation.tsx) |
-| 样式 | [`terminal-skin.css`](../src/styles/terminal-skin.css)，在 `index.css` 之后引入 |
+| 主题状态与持久化 | [`useAppTheme`](../../src/components/common/useAppTheme.ts)，键 `learning-assistant:appearance`（兼容旧 `theme` / `skin` 键） |
+| 首次绘制 | [`index.html`](../../index.html) 与主题一起读取 |
+| 切换入口 | [侧栏导航](../../src/components/common/WorkspaceNavigation.tsx) |
+| 样式 | [`terminal-skin.css`](../../src/styles/terminal-skin.css)，在 `index.css` 之后引入 |
 
 样式分两层：
 

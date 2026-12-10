@@ -2,7 +2,7 @@
  * 终端风格：叠加在日间/夜间主题之上的外观层。
  * 只在根节点带 data-skin="terminal" 时生效，经典风格不受影响。
  * 颜色先改写 --app-* 变量，再为外壳、卡片、按钮和计时器补充形状与装饰。
- * 约定见 docs/TERMINAL_SKIN.md。
+ * 外观与风格边界约定见 docs/FRONTEND_GUIDE.md。
  */
 
 :root[data-skin="terminal"] {
