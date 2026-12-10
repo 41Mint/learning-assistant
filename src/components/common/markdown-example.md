@@ -45,4 +45,4 @@ int score = 10;
 
 ## 图片
 
-![Mintry 图标](./favicon.svg)
+![Mintry 图标](./learning-assistant.svg)
