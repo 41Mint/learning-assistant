@@ -6,6 +6,8 @@ import { relationNodeKey, RELATION_KIND_LABELS } from '../../utils/relations';
 import type { RelationNode } from '../../utils/relations';
 import SearchableSelect from '../common/SearchableSelect';
 
+const ENDPOINT_KINDS = ['entry', 'log', 'code'] as const;
+
 function EndpointSelect({ label, nodes, value, disabled, onChange }: {
   label: string;
   nodes: RelationNode[];
@@ -13,7 +15,11 @@ function EndpointSelect({ label, nodes, value, disabled, onChange }: {
   disabled?: boolean;
   onChange: (key: string) => void;
 }) {
-  const options = (['entry', 'log', 'code'] as const).flatMap((kind) => nodes
+  const [kindFilter, setKindFilter] = useState<RelationNode['kind'] | null>(null);
+  const availableKinds = new Set(nodes.map((node) => node.kind));
+  const activeKind = kindFilter && availableKinds.has(kindFilter) ? kindFilter : null;
+  const visibleKinds = activeKind ? [activeKind] : ENDPOINT_KINDS;
+  const options = visibleKinds.flatMap((kind) => nodes
     .filter((node) => node.kind === kind)
     .sort((a, b) => (kind === 'entry'
       ? (a.detail || '未分类').localeCompare(b.detail || '未分类', 'zh-CN') : 0)
@@ -24,11 +30,26 @@ function EndpointSelect({ label, nodes, value, disabled, onChange }: {
       menuLabel: kind === 'entry' ? node.title : undefined,
       fields: node.searchFields,
       group: RELATION_KIND_LABELS[kind],
+      groupKind: kind,
       subgroup: kind === 'entry' ? node.detail || '未分类' : undefined,
     })));
+  const kindDots = <div className="network-kind-dots" role="group" aria-label={`按类型筛选${label}`}
+    data-filtered={activeKind ? '' : undefined}>
+    {ENDPOINT_KINDS.map((kind) => {
+      const hasKind = availableKinds.has(kind);
+      const selected = activeKind === kind;
+      const kindName = RELATION_KIND_LABELS[kind];
+      return <button key={kind} type="button" className="network-kind-dot" data-kind={kind}
+        disabled={disabled || !hasKind} aria-pressed={selected}
+        aria-label={`只看${kindName}`}
+        title={selected ? `显示全部类型（当前仅${kindName}）` : `只看${kindName}`}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => setKindFilter((current) => current === kind ? null : kind)} />;
+    })}
+  </div>;
   return <fieldset className="network-endpoint" disabled={disabled}>
-    <SearchableSelect label={label} placeholder={`选择或搜索${label}`} options={options} value={value}
-      onChange={(key) => { if (!disabled) onChange(key); }} />
+    <SearchableSelect label={label} labelAction={kindDots} collapsible placeholder={`选择或搜索${label}`}
+      options={options} value={value} onChange={(key) => { if (!disabled) onChange(key); }} />
   </fieldset>;
 }
 

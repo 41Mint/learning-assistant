@@ -121,15 +121,19 @@ export default function MarkdownInsertOptions({ selectedText, insert, insertBloc
     image: <ImageInsertOptions insertBlock={insertBlock} />,
     table: <TableInsertOptions insertBlock={insertBlock} />,
   };
-  return <div ref={choices}>
+  return <div ref={choices} className={!kind ? 'markdown-insert-list' : undefined}>
     {!kind ? <>
       {hasLogs && <button type="button" onClick={() => setKind('log')}>引用学习日志</button>}
       <button type="button" onClick={() => setKind('entry')}>引用词条</button>
       <button type="button" onClick={() => setKind('code')}>引用项目代码</button>
+      <hr className="markdown-insert-divider" />
       <button type="button" onClick={() => setKind('image')}>插入图片</button>
       <button type="button" onClick={() => setKind('table')}>插入表格</button>
       <button type="button" onClick={() => insertBlock('---')}>插入分隔线</button>
-      {onViewExample && <button type="button" onClick={onViewExample}>查看示例文本</button>}
+      {onViewExample && <>
+        <hr className="markdown-insert-divider" />
+        <button type="button" className="markdown-insert-secondary" onClick={onViewExample}>查看示例文本</button>
+      </>}
     </> : <>
       <button type="button" onClick={() => setKind(undefined)}>← 返回插入选项</button>
       {panels[kind]}

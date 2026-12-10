@@ -138,7 +138,9 @@
 }
 :root[data-skin="terminal"] .network-workspace:fullscreen { background: var(--app-surface); box-shadow: none; }
 :root[data-skin="terminal"] .network-workspace:fullscreen::before,
-:root[data-skin="terminal"] .network-workspace:fullscreen::after { display: none; }
+:root[data-skin="terminal"] .network-workspace:fullscreen::after,
+:root[data-skin="terminal"] .module-card.workspace-editor-sheet::after { display: none; }
+:root[data-skin="terminal"] .module-card.workspace-editor-sheet::before { top: 0; left: 0; }
 :root[data-skin="terminal"] .module-card h2 {
   position: relative; padding-inline-start: 14px; font-weight: 900; letter-spacing: 0.02em;
 }

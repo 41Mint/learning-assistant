@@ -272,10 +272,11 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
           viewTools={<button type="button" className="markdown-format-button markdown-example-toggle"
             aria-label={exampleAction} title={exampleAction} aria-controls={areaId} data-active={showingExample || undefined}
             disabled={readOnly} onClick={toggleExample}>
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              {showingExample ? <path d="M7 4 3 8l4 4M3 8h10" />
-                : <path d="M3 2.5h7l3 3v8H3zM7 6h3M6 9h4M6 11.5h4" />}
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
+              {showingExample ? <path d="M6.5 4 2.5 8l4 4M2.5 8h10" />
+                : <path d="M2 3.3c1.8-.6 4.2-.5 6 1.1 1.8-1.6 4.2-1.7 6-1.1v9.2c-1.8-.6-4.2-.5-6 1.1-1.8-1.6-4.2-1.7-6-1.1ZM8 4.4v9.2" />}
             </svg>
+            {showingExample && <span>返回编辑</span>}
           </button>}
           sourceTools={(
             <button type="button" className="markdown-format-button" aria-label="插入" title="插入"
@@ -304,6 +305,10 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
             insert={insert} insertBlock={insertBlock} logCitation={logCitation} onViewExample={menu?.point ? toggleExample : undefined} />
             : menu && <button type="button" onClick={toggleExample}>{exampleAction}</button>}
         </div>
+        {showingExample && <div className="markdown-example-banner" role="status">
+          <span className="markdown-example-dot" aria-hidden="true" />
+          <span>正在查看 Markdown 语法示例（只读，不影响当前草稿）</span>
+        </div>}
         <div ref={area} id={areaId} className="markdown-editor-area" style={{ height }}>
           <div className="markdown-editor-pane" inert={showingExample} data-source-highlight={showSourceHighlight || undefined}>
             <pre ref={sourceMirror} className="markdown-source-highlight" aria-hidden="true">
@@ -328,7 +333,6 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
           </div>}
         </div>
         <div className="markdown-editor-footer">
-          {showingExample && <span className="markdown-example-status">示例文本（只读）</span>}
           <button type="button" className="markdown-editor-resize" aria-label="调整编辑区高度" aria-controls={viewMode === 'preview' ? viewPreviewId : viewSourceId}
             title="拖动或按 ↑ ↓ 调整高度，按 Enter 恢复默认" onPointerDown={(event) => {
               if (event.button !== 0 || !area.current || resizing.current) return;

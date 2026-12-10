@@ -116,8 +116,12 @@ export default function NetworkToolbar({ query, results, onQuery, onLocate, laye
     <NetworkToolButton icon={fullscreen ? 'collapse' : 'expand'} label={fullscreen ? '退出全屏' : '全屏画布'} onClick={onFullscreen} />
     <HistoryButtons available={historyAvailable} labels={{ undo: '撤销画布操作', redo: '重做画布操作' }}
       disabled={Boolean(linkStep)} onHistory={onHistory} />
-    {linkStep ? <span className="network-tool-status" role="status">
-      <span>{linkStep}</span> · <span id="network-link-filter-hint">完成或取消连线后可调整显示范围</span>
+    {linkStep ? <span className="network-tool-status network-link-status" role="status">
+      <span className="network-link-dot" aria-hidden="true" />
+      <span>连线中 · {linkStep}</span>
+      <span id="network-link-filter-hint" className="network-sr-only">完成或取消连线后可调整显示范围</span>
+      <button type="button" className="network-link-cancel" aria-label="取消连线" title="取消连线 (Esc)"
+        onClick={() => { closePanel(); onToggleLink(); }}>取消</button>
     </span> : filterStatus && (
       <span className="network-tool-status" title={filterStatus}>{filterStatus}</span>
     )}
