@@ -160,7 +160,7 @@ test('知识网络同时展示跨分类连线，搜索和编辑可沿图回到�
   await expect(page.getByRole('group', { name: '直接关系图' }).getByRole('button', { name: '查看连线 导入比例 · 精灵切片', exact: true })).toBeVisible();
 });
 
-test('知识网络可显示原有学习来源并在窄屏缩放', async ({ page }, testInfo) => {
+test('知识网络可在窄屏缩放，并按类型和分类选择连线资料', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedNetwork(page);
   await page.evaluate(async () => {
@@ -211,14 +211,22 @@ test('知识网络可显示原有学习来源并在窄屏缩放', async ({ page 
   const secondOptions = details.getByRole('listbox', { name: '终点', exact: true });
   await expect(first).toHaveValue(/^Scale\.cs/);
   await first.click();
-  await expect(firstOptions.getByRole('option', { name: /导入精灵素材/ })).toHaveCount(1);
+  await expect(firstOptions.getByRole('group', { name: '学习日志', exact: true })
+    .getByRole('option', { name: /导入精灵素材/ })).toHaveCount(1);
+  await expect(firstOptions.getByRole('group', { name: '知识词条 · 渲染', exact: true })
+    .getByRole('option', { name: '像素单位', exact: true })).toHaveCount(1);
   expect((await firstOptions.boundingBox())!.width).toBeCloseTo((await first.boundingBox())!.width, 0);
   await expect(firstOptions).toHaveCSS('scrollbar-width', 'thin');
+  await first.fill('渲染 PPU');
+  await expect(firstOptions.getByRole('group')).toHaveCount(1);
+  await expect(firstOptions.getByRole('option', { name: '像素单位', exact: true })).toBeVisible();
   await first.fill('代码版本 Assets/Scripts/Scale');
+  await expect(firstOptions.getByRole('group', { name: '代码版本', exact: true })).toBeVisible();
   await expect(firstOptions.getByRole('option')).toHaveCount(1);
   await first.press('Escape');
   await expect(first).toHaveValue(/^Scale\.cs/);
-  await second.fill('单例');
+  await second.fill('未分类');
+  await expect(secondOptions.getByRole('group', { name: '知识词条 · 未分类', exact: true })).toBeVisible();
   await expect(secondOptions.getByRole('option')).toHaveCount(1);
   await second.press('ArrowDown');
   await second.press('Enter');
@@ -436,10 +444,10 @@ test('全屏退出和 Shift 点画布使用细边框，键盘导航仍能辨认�
   const fullscreen = page.getByRole('button', { name: '全屏画布', exact: true });
   const graph = page.getByRole('group', { name: '知识网络图', exact: true });
   const category = page.getByRole('complementary', { name: '知识网络详情' }).locator('summary').filter({ hasText: /^渲染（/ });
-  const expectFocusStyle = async (control: Locator) => {
+  const expectFocusStyle = async (control: Locator, outlineOffset = '-1px') => {
     await expect(control).toBeFocused();
     await expect(control).toHaveCSS('outline-width', '1px');
-    await expect(control).toHaveCSS('outline-offset', '-1px');
+    await expect(control).toHaveCSS('outline-offset', outlineOffset);
     await expect(control).toHaveCSS('box-shadow', control === fullscreen ? 'none' : /0px 0px 0px 2px inset/);
   };
   await fullscreen.focus();
@@ -467,7 +475,7 @@ test('全屏退出和 Shift 点画布使用细边框，键盘导航仍能辨认�
   await category.click();
   await expect(category.locator('..')).toHaveJSProperty('open', true);
   await exitFullscreen();
-  await expectFocusStyle(category);
+  await expectFocusStyle(category, '-2px');
 
   await enterFullscreen();
   const area = (await graph.boundingBox())!;

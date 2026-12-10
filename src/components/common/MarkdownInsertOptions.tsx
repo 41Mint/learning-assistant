@@ -93,7 +93,7 @@ function TableInsertOptions({ insertBlock }: Pick<MarkdownInsertOptionsProps, 'i
   </div>;
 }
 
-export default function MarkdownInsertOptions({ selectedText, insert, insertBlock, logCitation }: MarkdownInsertOptionsProps) {
+export default function MarkdownInsertOptions({ selectedText, insert, insertBlock, logCitation, onViewExample }: MarkdownInsertOptionsProps) {
   const [kind, setKind] = useState<'log' | 'entry' | 'code' | 'image' | 'table'>();
   const choices = useRef<HTMLDivElement>(null);
   const initialQuery = selectedText.trim().split('\n', 1)[0];
@@ -129,6 +129,7 @@ export default function MarkdownInsertOptions({ selectedText, insert, insertBloc
       <button type="button" onClick={() => setKind('image')}>插入图片</button>
       <button type="button" onClick={() => setKind('table')}>插入表格</button>
       <button type="button" onClick={() => insertBlock('---')}>插入分隔线</button>
+      {onViewExample && <button type="button" onClick={onViewExample}>查看示例文本</button>}
     </> : <>
       <button type="button" onClick={() => setKind(undefined)}>← 返回插入选项</button>
       {panels[kind]}

@@ -1,11 +1,21 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { matchesWords, searchWords } from '../../utils/resourceSearch';
+
+interface SearchOption {
+  id: string;
+  label: string;
+  menuLabel?: string;
+  fields?: string[];
+  group?: string;
+  subgroup?: string;
+}
 
 export default function SearchableSelect({ label, placeholder, options, value, onChange, allowCustomValue = false,
   customValueHint = '可直接填写新分类。', disabled = false, maxLength, inline }: {
   label: string;
   placeholder: string;
-  options: { id: string; label: string; fields?: string[] }[];
+  options: SearchOption[];
   value: string;
   onChange: (id: string) => void;
   allowCustomValue?: boolean;
@@ -22,10 +32,11 @@ export default function SearchableSelect({ label, placeholder, options, value, o
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const words = searchWords(query ?? '');
-  const matches = options.filter(({ label, fields = [] }) => matchesWords([label, ...fields], words));
+  const matches = options.filter(({ label, fields = [], group = '', subgroup = '' }) =>
+    matchesWords([label, ...fields, group, subgroup], words));
   const selected = options.find((option) => option.id === value);
   const displayedValue = selected?.label ?? (allowCustomValue ? value : '');
-  const choices = displayedValue && !words.length && !options.some(({ id }) => id === '')
+  const choices: SearchOption[] = displayedValue && !words.length && !options.some(({ id }) => id === '')
     ? [{ id: '', label: '清除选择' }, ...matches] : matches;
   const activeIndex = choices.findIndex((option) => option.id === highlight);
   const choose = (next: string) => {
@@ -70,6 +81,18 @@ export default function SearchableSelect({ label, placeholder, options, value, o
       list.current?.querySelector('[data-highlighted]')?.scrollIntoView({ block: 'nearest' });
     }
   }, [activeIndex, open]);
+
+  const groups: { key: string; group?: string; subgroup?: string; rows: ReactNode[] }[] = [];
+  // Render consecutive options together so the visual and keyboard order agree.
+  choices.forEach((option, index) => {
+    const { group, subgroup } = option;
+    const row = <div role="option" key={option.id} id={`${id}-option-${index}`}
+      aria-selected={option.id === value} data-highlighted={option.id === highlight || undefined}
+      onMouseDown={(event) => event.preventDefault()} onClick={() => choose(option.id)}>{option.menuLabel ?? option.label}</div>;
+    const previous = groups.at(-1);
+    if (previous && previous.group === group && previous.subgroup === subgroup) previous.rows.push(row);
+    else groups.push({ key: option.id, group, subgroup, rows: [row] });
+  });
 
   return <div className="searchable-select" data-inline={inline ? '' : undefined}>
     <label htmlFor={id}>{label}</label>
@@ -117,9 +140,13 @@ export default function SearchableSelect({ label, placeholder, options, value, o
     </div>
     <div ref={list} popover={inline ? undefined : 'manual'} hidden={Boolean(inline) && !open}
       className="searchable-select-options" id={`${id}-options`} role="listbox" aria-label={label}>
-      {choices.map((option, index) => <div role="option" key={option.id} id={`${id}-option-${index}`}
-        aria-selected={option.id === value} data-highlighted={option.id === highlight || undefined}
-        onMouseDown={(event) => event.preventDefault()} onClick={() => choose(option.id)}>{option.label}</div>)}
+      {groups.map(({ key, group, subgroup, rows }, index) => <Fragment key={key}>
+        {group && group !== groups[index - 1]?.group && <div className="searchable-select-group-label" aria-hidden="true">{group}</div>}
+        {group ? <div role="group" aria-label={subgroup ? `${group} · ${subgroup}` : group}>
+          {subgroup && <div className="searchable-select-subgroup-label" aria-hidden="true">{subgroup}</div>}
+          {rows}
+        </div> : rows}
+      </Fragment>)}
       {matches.length === 0 && <div role="status" className="knowledge-muted">{allowCustomValue
         ? customValueHint : words.length ? '没有匹配的资料。' : '暂无可选资料。'}</div>}
     </div>

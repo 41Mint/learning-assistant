@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ClipboardEventHandler, Ref } from 'react';
+import type { ClipboardEventHandler, MouseEvent, Ref } from 'react';
 import type { StoredImage } from '../../utils/imageStorage';
 import { formatMarkdown, insertMarkdownBlock } from '../../utils/markdownEditing';
 import type { HeadingLevel, MarkdownEdit, MarkdownFormat } from '../../utils/markdownEditing';
@@ -8,6 +8,7 @@ import type { MarkdownLinkRenderer } from './MarkdownContent';
 import MarkdownInsertOptions from './MarkdownInsertOptions';
 import MarkdownToolbar from './MarkdownToolbar';
 import { highlightMarkdownSource } from './MarkdownSourceHighlight';
+import exampleMarkdown from './markdown-example.md?raw';
 
 export interface MarkdownEditorHandle {
   insertAfterSelection: (text: string, separatorWhenSelected?: string) => boolean;
@@ -29,6 +30,7 @@ export interface MarkdownInsertOptionsProps {
   insert: (text: string, afterSelectionSeparator?: string) => void;
   insertBlock: (text: string, options?: { selection?: [number, number]; images?: StoredImage[] }) => void;
   logCitation?: MarkdownLogCitationConfig;
+  onViewExample?: () => void;
 }
 
 interface MarkdownFieldsProps {
@@ -48,17 +50,22 @@ interface MarkdownFieldsProps {
 }
 
 type PreviewDraft = Pick<MarkdownFieldsProps, 'value' | 'images' | 'renderLink'>;
+type EditorMode = 'source' | 'preview';
 interface Insertion {
   start: number;
   end: number;
   direction: HTMLTextAreaElement['selectionDirection'];
   value: string;
+}
+interface EditorMenu {
   source: HTMLElement;
   point?: { x: number; y: number };
+  insertion?: Insertion;
 }
 
 export default function MarkdownFields({ id, label, previewLabel, value, onChange, placeholder, images, readOnly, onPaste, editorRef, renderLink, logCitation, onInsertImages }: MarkdownFieldsProps) {
-  const [mode, setMode] = useState<'source' | 'preview'>('source');
+  const [mode, setMode] = useState<EditorMode>('source');
+  const [exampleMode, setExampleMode] = useState<EditorMode>();
   const [previewDraft, setPreviewDraft] = useState<PreviewDraft>();
   const [height, setHeight] = useState<number>();
   const [composing, setComposing] = useState(false);
@@ -68,23 +75,38 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
   const resizing = useRef<{ pointerId: number; y: number; height: number }>(undefined);
   const pending = useRef<MarkdownEdit>(undefined);
   const panel = useRef<HTMLDivElement>(null);
-  const [insertion, setInsertion] = useState<Insertion>();
+  const focusView = useRef(false);
+  const [menu, setMenu] = useState<EditorMenu>();
+  const insertion = menu?.insertion;
   const isPreview = mode === 'preview';
+  const showingExample = exampleMode !== undefined;
+  const viewMode = exampleMode ?? mode;
+  const canEditSource = !isPreview && !showingExample && !readOnly;
   const deferredSource = useDeferredValue(isPreview || composing ? '' : value);
   const highlightedSource = useMemo(() => highlightMarkdownSource(deferredSource), [deferredSource]);
-  const showSourceHighlight = !isPreview && !composing && deferredSource === value && highlightedSource !== null;
+  const highlightedExample = useMemo(() => showingExample ? highlightMarkdownSource(exampleMarkdown) ?? exampleMarkdown : null, [showingExample]);
+  const showSourceHighlight = !isPreview && !showingExample && !composing && deferredSource === value && highlightedSource !== null;
   const insertId = `${id}-insert`;
+  const areaId = `${id}-area`;
   const previewId = `${id}-preview`;
+  const exampleSourceId = `${id}-example-source`;
+  const examplePreviewId = `${id}-example-preview`;
+  const viewSourceId = showingExample ? exampleSourceId : id;
+  const viewPreviewId = showingExample ? examplePreviewId : previewId;
+  const exampleAction = showingExample ? '返回编辑区' : '查看示例文本';
   const preview = isPreview ? { value, images, renderLink } : previewDraft;
   const { value: previewText, images: previewImages, renderLink: previewLink } = preview ?? {};
   const previewContent = useMemo(() => <MarkdownContent content={previewText || '开始输入后，这里会显示 Markdown 效果。'}
     images={previewImages} renderLink={previewLink} />, [previewText, previewImages, previewLink]);
 
-  const switchMode = (next: typeof mode) => {
-    if (next === mode) return;
-    setInsertion(undefined);
-    setPreviewDraft({ value, images, renderLink });
-    setMode(next);
+  const switchMode = (next: EditorMode) => {
+    if (next === viewMode) return;
+    setMenu(undefined);
+    if (showingExample) setExampleMode(next);
+    else {
+      setPreviewDraft({ value, images, renderLink });
+      setMode(next);
+    }
   };
   const resize = (next: number) => setHeight(Math.round(Math.max(200, Math.min(window.innerHeight * 0.85, next))));
 
@@ -108,6 +130,13 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
 
   useLayoutEffect(syncSourceScroll, [showSourceHighlight, highlightedSource, syncSourceScroll]);
 
+  useLayoutEffect(() => {
+    if (!focusView.current) return;
+    focusView.current = false;
+    const viewId = viewMode === 'preview' ? viewPreviewId : viewSourceId;
+    area.current?.ownerDocument.getElementById(viewId)?.focus({ preventScroll: true });
+  }, [viewMode, viewPreviewId, viewSourceId]);
+
   const applyEdit = useCallback((edit: MarkdownEdit) => {
     const field = textarea.current;
     if (!field || field.readOnly) return;
@@ -127,23 +156,23 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
   useLayoutEffect(() => {
     const element = panel.current;
     if (!element) return;
-    if (!insertion || readOnly) {
+    if (!menu || readOnly) {
       element.hidePopover();
       return;
     }
     const position = () => {
-      const rect = insertion.source.getBoundingClientRect();
+      const rect = menu.source.getBoundingClientRect();
       const { innerWidth, innerHeight } = window;
-      const left = insertion.point?.x ?? rect.left;
-      const below = Math.max(8, Math.min(innerHeight - 8, (insertion.point?.y ?? rect.bottom) + 6));
-      const above = Math.max(8, Math.min(innerHeight - 8, (insertion.point?.y ?? rect.top) - 6));
+      const left = menu.point?.x ?? rect.left;
+      const below = Math.max(8, Math.min(innerHeight - 8, (menu.point?.y ?? rect.bottom) + 6));
+      const above = Math.max(8, Math.min(innerHeight - 8, (menu.point?.y ?? rect.top) - 6));
       const opensAbove = innerHeight - below < 280 && above > innerHeight - below;
       element.style.left = `${Math.max(8, Math.min(left, innerWidth - element.offsetWidth - 8))}px`;
       element.style.top = opensAbove ? 'auto' : `${below}px`;
       element.style.bottom = opensAbove ? `${innerHeight - above}px` : 'auto';
       element.style.maxHeight = `${(opensAbove ? above : innerHeight - below) - 8}px`;
     };
-    element.showPopover({ source: insertion.source });
+    element.showPopover({ source: menu.source });
     position();
     element.querySelector('button')?.focus({ preventScroll: true });
     const observer = new ResizeObserver(position);
@@ -153,23 +182,39 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
       observer.disconnect();
       window.removeEventListener('resize', position);
     };
-  }, [insertion, readOnly]);
+  }, [menu, readOnly]);
 
-  const openInsertion = (source: HTMLElement, point?: Insertion['point']) => {
+  const openMenu = (source: HTMLElement, point?: EditorMenu['point']) => {
     const field = textarea.current;
-    if (!field || field.readOnly || isPreview) return;
-    setInsertion({ start: field.selectionStart, end: field.selectionEnd, direction: field.selectionDirection, value: field.value, source, point });
+    const selection = canEditSource && field
+      ? { start: field.selectionStart, end: field.selectionEnd, direction: field.selectionDirection, value: field.value } : undefined;
+    setMenu({ source, point, insertion: selection });
   };
 
-  const closeInsertion = () => {
+  const closeMenu = () => {
     panel.current?.hidePopover();
-    setInsertion(undefined);
+    setMenu(undefined);
+  };
+
+  const openContextMenu = (event: MouseEvent<HTMLElement>) => {
+    if (event.shiftKey || readOnly || (event.target instanceof Element && event.target.closest('a, img'))) return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    openMenu(event.currentTarget, event.clientX || event.clientY
+      ? { x: event.clientX, y: event.clientY } : { x: rect.left, y: rect.top });
+  };
+
+  const toggleExample = () => {
+    closeMenu();
+    // Keep the draft elements mounted so their selection, scroll and undo history can be resumed.
+    focusView.current = true;
+    setExampleMode(showingExample ? undefined : mode);
   };
 
   const commitInsertion = (edit: MarkdownEdit) => {
     const field = textarea.current;
-    if (!insertion || !field || field.readOnly || field.inert || field.value !== insertion.value || !panel.current?.matches(':popover-open')) return false;
-    closeInsertion();
+    if (!insertion || !field || !canEditSource || field.value !== insertion.value || !panel.current?.matches(':popover-open')) return false;
+    closeMenu();
     applyEdit(edit);
     return true;
   };
@@ -193,7 +238,7 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
   useImperativeHandle(editorRef, () => ({
     insertAfterSelection(text, separatorWhenSelected = '') {
       const field = textarea.current;
-      if (!field || readOnly) return false;
+      if (!field || readOnly || showingExample) return false;
       const start = field.selectionEnd;
       const insertion = (field.selectionStart !== start ? separatorWhenSelected : '') + text;
       const caret = start + insertion.length;
@@ -207,68 +252,84 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
   }));
 
   useLayoutEffect(() => {
-    if (isPreview || !pending.current) return;
+    if (isPreview || showingExample || !pending.current) return;
     const edit = pending.current;
     pending.current = undefined;
     applyEdit(edit);
-  }, [isPreview, applyEdit]);
+  }, [isPreview, showingExample, applyEdit]);
 
   const format = (command: MarkdownFormat, headingLevel?: HeadingLevel) => {
     const field = textarea.current;
-    if (field && !isPreview) applyEdit(formatMarkdown(field.value, field.selectionStart, field.selectionEnd, command, headingLevel));
+    if (field && canEditSource) applyEdit(formatMarkdown(field.value, field.selectionStart, field.selectionEnd, command, headingLevel));
   };
 
   return (
     <div className="markdown-editor">
       <label className="markdown-editor-label" htmlFor={id}>{label}</label>
       <div className="markdown-editor-shell">
-        <MarkdownToolbar sourceId={id} previewId={preview ? previewId : undefined} mode={mode} readOnly={readOnly}
-          onModeChange={switchMode} onFormat={format} sourceTools={(
+        <MarkdownToolbar sourceId={viewSourceId} previewId={showingExample || preview ? viewPreviewId : undefined}
+          mode={viewMode} readOnly={readOnly || showingExample} onModeChange={switchMode} onFormat={format}
+          viewTools={<button type="button" className="markdown-format-button markdown-example-toggle"
+            aria-label={exampleAction} title={exampleAction} aria-controls={areaId} data-active={showingExample || undefined}
+            disabled={readOnly} onClick={toggleExample}>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              {showingExample ? <path d="M7 4 3 8l4 4M3 8h10" />
+                : <path d="M3 2.5h7l3 3v8H3zM7 6h3M6 9h4M6 11.5h4" />}
+            </svg>
+          </button>}
+          sourceTools={(
             <button type="button" className="markdown-format-button" aria-label="插入" title="插入"
-              aria-controls={insertId} aria-expanded={Boolean(insertion) && !readOnly} disabled={isPreview || readOnly}
-              onClick={(event) => { if (insertion) closeInsertion(); else openInsertion(event.currentTarget); }}>
+              aria-controls={insertId} aria-expanded={Boolean(insertion) && !readOnly} disabled={!canEditSource}
+              onClick={(event) => { if (menu) closeMenu(); else openMenu(event.currentTarget); }}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
                 <path d="M3 8h10M8 3v10" />
               </svg>
             </button>
           )} />
         <div ref={panel} id={insertId} popover="auto" className="workspace-context-menu markdown-insert-panel"
-          role="group" aria-label="插入到 Markdown" onToggle={(event) => {
-            if (!event.currentTarget.matches(':popover-open')) setInsertion(undefined);
+          role="group" aria-label={insertion ? '插入到 Markdown' : 'Markdown 示例操作'} onToggle={(event) => {
+            if (!event.currentTarget.matches(':popover-open')) setMenu(undefined);
           }} onKeyDown={(event) => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
             if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.type !== 'file') event.preventDefault();
-            if (event.key !== 'Escape' || !insertion) return;
+            if (event.key !== 'Escape' || !menu) return;
             event.preventDefault();
             event.stopPropagation();
-            closeInsertion();
+            closeMenu();
             const field = textarea.current;
-            field?.focus({ preventScroll: true });
-            field?.setSelectionRange(insertion.start, insertion.end, insertion.direction);
+            (insertion ? field : menu.source)?.focus({ preventScroll: true });
+            if (insertion) field?.setSelectionRange(insertion.start, insertion.end, insertion.direction);
           }}>
-          {insertion && <MarkdownInsertOptions selectedText={insertion.value.slice(insertion.start, insertion.end)} insert={insert} insertBlock={insertBlock} logCitation={logCitation} />}
+          {insertion ? <MarkdownInsertOptions selectedText={insertion.value.slice(insertion.start, insertion.end)}
+            insert={insert} insertBlock={insertBlock} logCitation={logCitation} onViewExample={menu?.point ? toggleExample : undefined} />
+            : menu && <button type="button" onClick={toggleExample}>{exampleAction}</button>}
         </div>
-        <div ref={area} className="markdown-editor-area" data-mode={mode} data-source-highlight={showSourceHighlight || undefined} style={{ height }}>
-          <pre ref={sourceMirror} className="markdown-source-highlight" aria-hidden="true">
-            {highlightedSource}{deferredSource.endsWith('\n') ? '\u200b' : null}
-          </pre>
-          <textarea ref={textarea} id={id} className="markdown-editor-view" inert={isPreview} value={value}
-            onChange={(event) => onChange(event.target.value)} placeholder={placeholder} readOnly={readOnly} onPaste={onPaste}
-            onScroll={syncSourceScroll} onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
-            onContextMenu={(event) => {
-              if (event.shiftKey || readOnly) return;
-              event.preventDefault();
-              const rect = event.currentTarget.getBoundingClientRect();
-              openInsertion(event.currentTarget, event.clientX || event.clientY
-                ? { x: event.clientX, y: event.clientY } : { x: rect.left, y: rect.top });
-            }} />
-          {preview && <div id={previewId} className="markdown-preview markdown-editor-view" role="region" aria-label={previewLabel}
-            tabIndex={0} inert={!isPreview}>
-            {previewContent}
+        <div ref={area} id={areaId} className="markdown-editor-area" style={{ height }}>
+          <div className="markdown-editor-pane" inert={showingExample} data-source-highlight={showSourceHighlight || undefined}>
+            <pre ref={sourceMirror} className="markdown-source-highlight" aria-hidden="true">
+              {highlightedSource}{deferredSource.endsWith('\n') ? '\u200b' : null}
+            </pre>
+            <textarea ref={textarea} id={id} className="markdown-editor-view" inert={isPreview} value={value}
+              onChange={(event) => onChange(event.target.value)} placeholder={placeholder} readOnly={readOnly} onPaste={onPaste}
+              onScroll={syncSourceScroll} onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
+              onContextMenu={openContextMenu} />
+            {preview && <div id={previewId} className="markdown-preview markdown-editor-view" role="region" aria-label={previewLabel}
+              tabIndex={0} inert={!isPreview} onContextMenu={openContextMenu}>
+              {previewContent}
+            </div>}
+          </div>
+          {showingExample && <div className="markdown-editor-pane">
+            <pre id={exampleSourceId} className="markdown-editor-view markdown-example-source" role="region" aria-label="Markdown 示例源码"
+              tabIndex={0} inert={exampleMode !== 'source'} onContextMenu={openContextMenu}>{highlightedExample}</pre>
+            <div id={examplePreviewId} className="markdown-preview markdown-editor-view" role="region" aria-label="Markdown 示例预览"
+              tabIndex={0} inert={exampleMode !== 'preview'} onContextMenu={openContextMenu}>
+              <MarkdownContent content={exampleMarkdown} />
+            </div>
           </div>}
         </div>
         <div className="markdown-editor-footer">
-          <button type="button" className="markdown-editor-resize" aria-label="调整编辑区高度" aria-controls={isPreview ? previewId : id}
+          {showingExample && <span className="markdown-example-status">示例文本（只读）</span>}
+          <button type="button" className="markdown-editor-resize" aria-label="调整编辑区高度" aria-controls={viewMode === 'preview' ? viewPreviewId : viewSourceId}
             title="拖动或按 ↑ ↓ 调整高度，按 Enter 恢复默认" onPointerDown={(event) => {
               if (event.button !== 0 || !area.current || resizing.current) return;
               resizing.current = { pointerId: event.pointerId, y: event.clientY, height: area.current.offsetHeight };

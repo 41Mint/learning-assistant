@@ -120,6 +120,34 @@ test('历史空日可写第一节，存储失败保留输入，取消添加和�
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
+test('日志的右键示例与工具栏切换共用正文区，保存时使用原草稿', async ({ page }) => {
+  await page.goto('/#today');
+  const today = page.getByRole('region', { name: '今日学习', exact: true });
+  await today.getByRole('button', { name: '写日志', exact: true }).click();
+  const editor = today.getByRole('textbox', { name: '学习内容（Markdown）', exact: true });
+  await editor.fill('原来的日志草稿');
+  await editor.click({ button: 'right', position: { x: 12, y: 15 } });
+  await today.getByRole('group', { name: '插入到 Markdown', exact: true })
+    .getByRole('button', { name: '查看示例文本', exact: true }).click();
+  await expect(today.getByRole('region', { name: 'Markdown 示例源码' })).toBeVisible();
+  await today.getByRole('button', { name: '保存记录', exact: true }).click();
+  await expect(today.locator('.markdown-preview:visible')).toHaveText('原来的日志草稿');
+
+  await page.evaluate(async (date) => {
+    const { useStudyLogStore } = await import('/src/store/studyLogStore.ts');
+    useStudyLogStore.getState().appendToDate(date, '历史日志正文');
+  }, day);
+  await page.goto('/#history/' + day);
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  const history = page.getByRole('form', { name: '历史记录编辑表单' });
+  await history.getByRole('button', { name: '预览', exact: true }).click();
+  await history.getByRole('button', { name: '查看示例文本', exact: true }).click();
+  await expect(history.getByRole('region', { name: 'Markdown 示例预览' })).toBeVisible();
+  await history.getByRole('button', { name: '源码', exact: true }).click();
+  await history.getByRole('button', { name: '返回编辑区', exact: true }).click();
+  await expect(history.getByRole('region', { name: '历史学习内容预览' })).toHaveText('历史日志正文');
+});
+
 test('日志插入菜单可选择多张本地图片，确认后预览并随日志保存', async ({ page }) => {
   await page.goto('/#today');
   const today = page.getByRole('region', { name: '今日学习', exact: true });
