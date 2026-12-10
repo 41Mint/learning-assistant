@@ -78,6 +78,48 @@ test('名称即可创建；别名检索、分类、Markdown 编辑及草稿在�
   await page.screenshot({ path: testInfo.outputPath('knowledge-mobile-dark.png'), fullPage: true });
 });
 
+test('词条示例可切换源码与预览，返回后可从原选区继续编辑', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/#knowledge');
+  await page.getByRole('button', { name: '新建词条', exact: true }).click();
+  const editor = page.getByRole('textbox', { name: '词条正文（Markdown）', exact: true });
+  const original = '*中文斜体*\n\n' + '词条草稿\n'.repeat(40) + '最后一行';
+  await editor.fill(original);
+  await editor.press('Control+End');
+  await page.keyboard.insertText('待撤销');
+  const selection = await editor.evaluate((field: HTMLTextAreaElement) => {
+    field.setSelectionRange(field.value.length - 3, field.value.length);
+    return [field.selectionStart, field.selectionEnd, field.scrollTop];
+  });
+  expect(selection[2]).toBeGreaterThan(0);
+  await page.getByRole('button', { name: '查看示例文本', exact: true }).press('Enter');
+  const example = page.getByRole('region', { name: 'Markdown 示例源码' });
+  await expect(example).toBeFocused();
+  await expect(example).toContainText('*斜体*');
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '斜体', exact: true })).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('button', { name: '预览', exact: true }).click();
+  const preview = page.getByRole('region', { name: 'Markdown 示例预览' });
+  await expect(preview.getByRole('heading', { name: 'Markdown 示例', exact: true })).toBeVisible();
+  await expect(preview.locator('em')).toHaveCSS('font-style', 'italic');
+  await expect(preview.locator('em')).toHaveCSS('font-synthesis-style', 'auto');
+  await expect(preview.locator('ol li')).toHaveCount(2);
+  await expect(preview.locator('p br')).toHaveCount(1);
+  await expect(preview.getByRole('table')).toHaveCount(1);
+  await preview.click({ button: 'right', position: { x: 12, y: 15 } });
+  const menu = page.getByRole('group', { name: 'Markdown 示例操作', exact: true });
+  await menu.getByRole('button', { name: '返回编辑区', exact: true }).click();
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue(original + '待撤销');
+  expect(await editor.evaluate((field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd, field.scrollTop])).toEqual(selection);
+  await editor.press('Control+z');
+  await expect(editor).toHaveValue(original);
+  await page.getByRole('button', { name: '预览', exact: true }).click();
+  await expect(page.getByRole('region', { name: '词条正文预览' }).locator('em')).toHaveText('中文斜体');
+});
+
 test('词条共用 Markdown 插入面板，图片跟随正文保存并能在写入失败后重试', async ({ page }) => {
   await page.goto('/#knowledge');
   await createEntry(page, '像素素材');

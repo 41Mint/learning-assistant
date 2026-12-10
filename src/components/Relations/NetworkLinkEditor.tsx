@@ -15,11 +15,16 @@ function EndpointSelect({ label, nodes, value, disabled, onChange }: {
 }) {
   const options = (['entry', 'log', 'code'] as const).flatMap((kind) => nodes
     .filter((node) => node.kind === kind)
-    .sort((a, b) => a.title.localeCompare(b.title, 'zh-CN'))
+    .sort((a, b) => (kind === 'entry'
+      ? (a.detail || '未分类').localeCompare(b.detail || '未分类', 'zh-CN') : 0)
+      || a.title.localeCompare(b.title, 'zh-CN'))
     .map((node) => ({
       id: relationNodeKey(node),
       label: [node.title, node.detail].filter(Boolean).join(' · '),
-      fields: [...node.searchFields, RELATION_KIND_LABELS[kind]],
+      menuLabel: kind === 'entry' ? node.title : undefined,
+      fields: node.searchFields,
+      group: RELATION_KIND_LABELS[kind],
+      subgroup: kind === 'entry' ? node.detail || '未分类' : undefined,
     })));
   return <fieldset className="network-endpoint" disabled={disabled}>
     <SearchableSelect label={label} placeholder={`选择或搜索${label}`} options={options} value={value}

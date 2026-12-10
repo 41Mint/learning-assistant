@@ -17,11 +17,12 @@ interface MarkdownToolbarProps {
   mode: 'source' | 'preview';
   readOnly?: boolean;
   sourceTools?: ReactNode;
+  viewTools?: ReactNode;
   onModeChange: (mode: 'source' | 'preview') => void;
   onFormat: (command: MarkdownFormat, headingLevel?: HeadingLevel) => void;
 }
 
-export default function MarkdownToolbar({ sourceId, previewId, mode, readOnly, sourceTools, onModeChange, onFormat }: MarkdownToolbarProps) {
+export default function MarkdownToolbar({ sourceId, previewId, mode, readOnly, sourceTools, viewTools, onModeChange, onFormat }: MarkdownToolbarProps) {
   const [hasRoom, setHasRoom] = useState(false);
   const [openedBy, setOpenedBy] = useState<'automatic' | 'press'>();
   const slot = useRef<HTMLDivElement>(null);
@@ -153,9 +154,12 @@ export default function MarkdownToolbar({ sourceId, previewId, mode, readOnly, s
         </div>
       </div>
     </div>
-    <SegmentedControl className="markdown-editor-modes" label="Markdown 视图">
-      <button type="button" aria-pressed={mode === 'source'} aria-controls={sourceId} onClick={() => onModeChange('source')}>源码</button>
-      <button type="button" aria-pressed={mode === 'preview'} aria-controls={previewId} onClick={() => onModeChange('preview')}>预览</button>
-    </SegmentedControl>
+    <div className="markdown-editor-view-tools">
+      {viewTools}
+      <SegmentedControl label="Markdown 视图">
+        <button type="button" aria-pressed={mode === 'source'} aria-controls={sourceId} onClick={() => onModeChange('source')}>源码</button>
+        <button type="button" aria-pressed={mode === 'preview'} aria-controls={previewId} onClick={() => onModeChange('preview')}>预览</button>
+      </SegmentedControl>
+    </div>
   </div>;
 }
