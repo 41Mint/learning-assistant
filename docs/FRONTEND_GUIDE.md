@@ -9,7 +9,7 @@
 应用支持 **经典（`classic`）**、**终端（`terminal`）**、**引力（`gravity`）**、**墨码（`codex`）** 四种界面风格，每种风格均提供日间与夜间两套配色：
 
 - **经典（默认）**：根节点不设 `data-skin`，由 [全局样式](../src/index.css) 定义基准明暗配色、圆角与视觉层级。
-- **终端（`data-skin="terminal"`）**：工业感硬朗界面，使用小圆角（`--skin-radius: 2px`）、板块角标、橙色信号条（仅装饰）与等宽计时数字。详见 [终端风格约定](./TERMINAL_SKIN.md)。
+- **终端（`data-skin="terminal"`）**：工业感硬朗界面，使用小圆角（`--skin-radius: 2px`）、板块角标、橙色信号条（仅装饰）与等宽计时数字。
 - **引力（`data-skin="gravity"`）**：柔和色彩层级与大圆角浮卡、药丸胶囊导航及按钮、Google Blue 强调色，仅在外观预览卡与智能体悬浮按钮处保留克制微光。
 - **墨码（`data-skin="codex"`）**：纯黑白灰无彩色层级、发丝细边框与利落圆角，强调色按钮高对比反白（日间墨黑底白字、夜间柔白底墨字），计时器、统计数字、日期输入与编号刻度使用等宽字体。
 
@@ -30,6 +30,7 @@
 - 新组件和模块样式优先复用 `--app-*` 变量与共享类名；在强调色背景上放文字时一律使用 `var(--skin-on-accent, #ffffff)`，不可写死白色（夜间终端、引力与墨码的强调色均为浅色）。
 - 带圆角的折叠容器（如词条分类目录、可参考的主题、关联资料列表）加 `overflow: hidden`，防止内部悬停底色或边框溢出圆角。
 - 顶栏 `.app-header` 不能加 `backdrop-filter`、`transform` 或 `filter`，否则固定定位的侧栏参照失效。
+- 终端风格的装饰约束：切角仅用于无边框实底按钮，覆写悬停底色时须同时配对文字颜色；顶栏橙色信号条绘制在内侧底边，避免被固定侧栏遮挡；`.module-card` 通过 `::before` / `::after` 绘制角标，窄屏改回 `static` 时须在 `terminal-skin.css` 补回 `position: relative`。
 - 新增风格时，须同步注册到 [主题状态](../src/components/common/useAppTheme.ts)、[index.html](../index.html) 首次绘制脚本、[应用入口](../src/main.tsx) 与对应的 `src/styles/<skin>-skin.css`。验收时在同一页面往返切换四种风格与明暗模式，检查文字对比度、边框、输入框、下拉框、滚动条与刷新持久化。[侧栏导航](../src/components/common/WorkspaceNavigation.tsx)
 
 ## 滚动条
