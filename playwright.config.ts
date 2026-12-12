@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-const testPort = 5187;
+const testPort = Number(process.env.MINTRY_TEST_PORT ?? 5187);
+if (!Number.isInteger(testPort) || testPort < 1 || testPort > 65535) throw new Error('MINTRY_TEST_PORT 须为有效端口号。');
 const pagesPreview = process.env.MINTRY_TEST_PAGES === '1';
 const baseURL = `http://localhost:${testPort}${pagesPreview ? '/mintry/' : ''}`;
 
