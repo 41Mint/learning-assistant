@@ -22,7 +22,7 @@
 样式按「全局共享 → 模块专属 → 风格覆写」三层组织，引入顺序由 [应用入口](../src/main.tsx) 保证：
 
 - **全局共享样式（[src/index.css](../src/index.css)）**：定义基准明暗变量（`--app-*`）、应用壳与导航布局、通用控件（`.workspace-input`、`.workspace-button`、`.note-button`、`.workspace-dialog`、`.workspace-editor-overlay` / `.workspace-editor-sheet` 等）、聚焦与键盘反馈、滚动条以及全局动效变量（`--app-motion-duration`、`--app-motion-ease`）。
-- **模块专属样式（[学习安排](../src/styles/study-plan.css)、[日志小节](../src/styles/log-sections.css)、[日期选择器](../src/styles/date-picker.css)）**：按功能模块维护自身布局、交互状态和模块语义色（如学习安排的高/中/低优先级标签）。基础底色、文字、边框与圆角优先读取 `--app-*` 和 `--skin-radius`，不写死某一风格的固定色值。
+- **模块专属样式（[学习安排](../src/styles/study-plan.css)、[日志小节](../src/styles/log-sections.css)、[日期选择器](../src/styles/date-picker.css)、[知识网络分组](../src/styles/network-groups.css)）**：按功能模块维护自身布局、交互状态和模块语义色（如学习安排的高/中/低优先级标签）。基础底色、文字、边框与圆角优先读取 `--app-*` 和 `--skin-radius`，不写死某一风格的固定色值。
 - **风格专属样式（[终端](../src/styles/terminal-skin.css)、[引力](../src/styles/gravity-skin.css)、[墨码](../src/styles/codex-skin.css)）**：在 `index.css` 之后加载，只调整配色、圆角、阴影、字体气质和装饰细节，不改动页面结构、数据流或交互逻辑。所有规则必须以 `:root[data-skin="<id>"]` 为前缀，先在 `:root[data-skin="<id>"][data-theme="light|dark"]` 覆写 `--app-*` 与 `--skin-*` 变量，再按需补充少量容器或控件外观，互不干扰。
 
 跨风格开发与维护约定：
@@ -46,16 +46,17 @@
 - **原位辅助按钮**。导入 Markdown、选择任务等 `.workspace-button` 用底色和文字颜色反馈悬停及键盘聚焦，保留静态边框。系统强制配色下使用可见的焦点轮廓。
 - **实底主次按钮**。`.note-button` 保留操作层级的实底配色，键盘聚焦时用高对比细描边。
 - **详情操作行**。日志、词条和代码版本的主按钮、描边操作链接及同栏辅助/删除按钮共用 `--app-detail-action-height`，按行居中，窄屏允许换行。日志的「写日志」与「添加小节」按当天状态切换。只有一节时在顶部显示「编辑」，多节时在每个标题旁常驻带可访问名称的铅笔。空白日期直接显示「导入 Markdown」，已有内容时从当天的「⋯」进入。小节标题行支持右键，触屏和键盘可直接使用行内操作。
+- **弹窗与编辑表单底部操作栏**。通用确认/输入弹窗（`.workspace-dialog`）、`FocusEditor` 表单（`.focus-editor-actions`）、学习安排编辑器及知识网络添加连线表单统一以顶部分隔线与正文区分，主提交按钮居左、取消按钮居右分居两侧；当 `FocusEditor` 末尾另有危险操作（如「删除本节」）时，保存与取消保留在左侧、危险操作单独置于最右，避免误触。
 
 分别检查悬停、Tab 聚焦、选中与禁用状态，并在有裁切的区域检查焦点提示是否完整。[全局样式](../src/index.css)
 
 日志标签支持双击原位编辑，触屏轻点或键盘激活也可进入。Enter 保存，Esc 或点开其他区域取消，保存或按 Esc 后焦点回到标签。[日志标签](../src/components/StudyLog/LogMetadataField.tsx)
 
-知识网络的半透明分组框与节点共用资料类型色，词条用紫色、日志用蓝色、代码用绿色。分类框可以重叠。跨框词条以“原分类 ∩ 重叠分类”标注位置，悬停、键盘聚焦或选中时用实线突出所属框，虚线标出其他重叠框。被动覆盖的词条按需提示原分类。节点尺寸保持不变，避免连线端点跳动。标题重合时优先错开，右键交集空白处先选择分类。[分组样式](../src/styles/network-groups.css)
+知识网络的半透明分组框与节点共用资料类型色，词条用紫色、日志用蓝色、代码用绿色。分类框可以重叠。跨框词条以“原分类 ∩ 重叠分类”标注位置，普通悬停单个节点时所属框轻柔过渡避免高频闪烁，拖动词条、悬停/聚焦模块标题或存在重叠分类框时以实线强强调所属框，虚线标出其他重叠框。被动覆盖的词条按需提示原分类。节点尺寸保持不变，避免连线端点跳动。标题重合时优先错开，右键交集空白处先选择分类；模块与节点右键菜单按内容、布局、显示范围分组分隔并带类型色点。[分组样式](../src/styles/network-groups.css)
 
 ## 展开与收起
 
-普通折叠区可用 `details` 和 `summary`，沿用全局双向过渡。添加、编辑任务和项目代码等原位表单复用 `InlineReveal`，用 `aria-expanded` 表示状态。收起时立即让内部控件退出键盘焦点顺序，并把焦点交还触发按钮，过渡结束后卸载表单。时长和缓动使用 `--app-motion-duration` 与 `--app-motion-ease`。系统开启减少动态效果时，时长为零。实践记录/练习、知识词条及今日/历史日志编辑页共用覆盖原页面的模糊浮层（`.workspace-editor-overlay` / `.workspace-editor-sheet`），与 `.workspace-dialog` 统一背板模糊和淡入动效，保留背景上下文且允许继续切换侧栏和打开智能体。[通用展开组件](../src/components/common/InlineReveal.tsx) · [全局样式](../src/index.css)
+普通折叠区可用 `details` 和 `summary`，沿用全局双向过渡。添加、编辑任务和项目代码等原位表单复用 `InlineReveal`，用 `aria-expanded` 表示状态。收起时立即让内部控件退出键盘焦点顺序，并把焦点交还触发按钮，过渡结束后卸载表单。时长和缓动使用 `--app-motion-duration` 与 `--app-motion-ease`。系统开启减少动态效果时，时长为零。实践记录/练习、知识词条及今日/历史日志编辑页共用覆盖原页面的模糊浮层（`.workspace-editor-overlay` / `.workspace-editor-sheet`），与 `.workspace-dialog`、`.network-entry-editor` 统一背板模糊、风格表面及淡入动效，保留背景上下文且允许继续切换侧栏和打开智能体。[通用展开组件](../src/components/common/InlineReveal.tsx) · [全局样式](../src/index.css)
 
 今日和历史日志的「选择任务」在关联列表下原位展开。多选列表沿用关键词筛选。新建时可搜索所属主题，提交后同时保存新任务与当前勾选的关联。保存失败保留输入，取消或收起丢弃本次未保存的更改。[日志任务关联](../src/components/StudyLog/LogTaskLinks.tsx)
 

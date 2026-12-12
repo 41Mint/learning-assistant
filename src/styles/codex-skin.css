@@ -133,7 +133,7 @@
   background: var(--skin-subtle);
   border-color: var(--app-border);
 }
-:root[data-skin="codex"] :is(.workspace-dialog, .resource-search, .growth-folder) {
+:root[data-skin="codex"] :is(.workspace-dialog, .network-entry-editor, .resource-search, .growth-folder) {
   border-radius: 12px;
   border-color: var(--app-border);
   box-shadow: var(--app-picker-shadow);

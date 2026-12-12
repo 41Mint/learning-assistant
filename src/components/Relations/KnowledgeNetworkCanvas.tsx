@@ -414,8 +414,10 @@ export default function KnowledgeNetworkCanvas({
             const dragging = moveTarget?.kind === 'module' && moveTarget.key === panel.key;
             const highlighted = moveTarget?.kind === 'module' ? dragging
               : panel.members.some((node) => highlightedKeys.has(relationNodeKey(node)));
+            const strongEmphasis = highlighted && (Boolean(moveTarget) || overlapKeys.size > 0);
             const target: ModuleTarget = panel.kind === 'entry' ? { kind: 'module', category: category ?? '' } : { kind: 'layer', layer: panel.kind };
-            return <div key={panel.key} className="network-group" data-kind={panel.kind} data-highlighted={highlighted || undefined}
+            return <div key={panel.key} className="network-group" data-kind={panel.kind}
+              data-highlighted={highlighted || undefined} data-emphasis={strongEmphasis || undefined}
               data-overlap={!highlighted && overlapKeys.has(panel.key) || undefined}
               data-network-module={category ?? undefined} data-network-layer={category === null ? panel.kind : undefined}
               style={{ left: panel.x, top: panel.y, width: panel.width, height: panel.height }}>
@@ -534,22 +536,26 @@ export default function KnowledgeNetworkCanvas({
           onClick={() => { closeMenu(); run(); }}>
           {checked !== undefined && <span className="network-menu-check" aria-hidden="true">{checked && '✓'}</span>}{label}
         </button>)}
-        {menuNodeKey && (menuCrossed?.has(menuNodeKey) || menuExpanded?.has(menuNodeKey)) &&
-          <button type="button" role="menuitem" onClick={() => collect([menuNodeKey], '移回词条')}>将此词条移回原位</button>}
+        {menuNodeKey && (menuCrossed?.has(menuNodeKey) || menuExpanded?.has(menuNodeKey)) && <>
+          <hr className="network-menu-divider" />
+          <button type="button" role="menuitem" onClick={() => collect([menuNodeKey], '移回词条')}>将此词条移回原位</button>
+        </>}
         {menuCategory !== undefined && <>
-          <div className="workspace-context-menu-title">{menuCategory || '未分类'}</div>
-          <button type="button" role="menuitem" onClick={() => { closeMenu(); onRenameModule(menuCategory); }}>重命名分类</button>
+          <div className="workspace-context-menu-title network-menu-title" data-kind="entry">{menuCategory || '未分类'}</div>
           <button type="button" role="menuitem" title="在此分类下新建词条" onClick={() => { closeMenu(); onNewEntry(menuCategory); }}>新建词条</button>
+          <button type="button" role="menuitem" onClick={() => { closeMenu(); onRenameModule(menuCategory); }}>重命名分类</button>
           <button type="button" role="menuitem" title="移入或移出已有词条" onClick={() => { closeMenu(); onEditMembers(menuCategory); }}>整理成员</button>
+          {(menuCrossed || menuExpanded) && <hr className="network-menu-divider" />}
           {menuCrossed && <button type="button" role="menuitem" onClick={() => collect(menuCrossed, '收回跨框词条')}>
             收回 {menuCrossed.size} 个跨框词条</button>}
           {menuExpanded && <button type="button" role="menuitem" onClick={() => collect(menuExpanded, '收拢分类框')}
             title="只移回撑开分类框的词条">收拢分类框（移回 {menuExpanded.size} 个）</button>}
-          <button type="button" role="menuitem" onClick={() => { closeMenu(); onHideModule(menuCategory); }}>隐藏此模块</button>
+          <hr className="network-menu-divider" />
           <button type="button" role="menuitem" onClick={() => { closeMenu(); onOnlyModule(menuCategory); }}>仅显示此模块</button>
+          <button type="button" role="menuitem" onClick={() => { closeMenu(); onHideModule(menuCategory); }}>隐藏此模块</button>
         </>}
         {menuLayer && <>
-          <div className="workspace-context-menu-title">{RELATION_KIND_LABELS[menuLayer]}</div>
+          <div className="workspace-context-menu-title network-menu-title" data-kind={menuLayer}>{RELATION_KIND_LABELS[menuLayer]}</div>
           <button type="button" role="menuitem" onClick={() => { closeMenu(); onHideLayer(menuLayer); }}>隐藏此模块</button>
         </>}
       </div>}

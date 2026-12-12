@@ -153,7 +153,7 @@
   .session-status, .session-status button, .timer-controls button, .timer-goal, .calendar-day,
   .knowledge-entry-list button, .growth-card, .growth-summary, .growth-group-stack, .growth-domain, .log-chip,
   .growth-board-group-button, .growth-board-toolbar .growth-group-picker,
-  .workspace-dialog, .resource-search, .workspace-context-menu, .citation-preview, .import-preview,
+  .workspace-dialog, .network-entry-editor, .resource-search, .workspace-context-menu, .citation-preview, .import-preview,
   .workspace-segments, .workspace-segments > :is(a, button), .workspace-segment-indicator,
   .test-workspace-banner, .dev-tools-panel, .dev-tools-launcher
 ) { border-radius: var(--skin-radius); }
@@ -161,8 +161,8 @@
   border-radius: var(--skin-radius);
 }
 
-:root[data-skin="terminal"] :is(.workspace-dialog, .resource-search) { border-top: 3px solid var(--app-accent); }
-:root[data-skin="terminal"] :is(.workspace-dialog, .resource-search)::backdrop { background: #08090bcc; }
+:root[data-skin="terminal"] :is(.workspace-dialog, .network-entry-editor, .resource-search) { border-top: 3px solid var(--app-accent); }
+:root[data-skin="terminal"] :is(.workspace-dialog, .network-entry-editor, .resource-search)::backdrop { background: #08090bcc; }
 
 :root[data-skin="terminal"] .workspace-segment-indicator {
   background: var(--app-active); box-shadow: inset 0 -2px 0 var(--app-accent);

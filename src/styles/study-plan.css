@@ -89,7 +89,7 @@
 .study-plan-editor-schedule { display: grid; grid-template-columns: minmax(0, 1.55fr) repeat(2, minmax(0, 1fr)); gap: 10px; }
 .study-plan-editor-schedule :is(input, select), .study-plan-editor textarea { width: 100%; }
 .study-plan-editor textarea { resize: vertical; font-weight: 400; }
-.study-plan-editor-actions { margin: 0; gap: 8px; }
+.study-plan-editor-actions { margin: 0; padding-top: 12px; border-top: 1px solid var(--app-border); justify-content: space-between; gap: 8px; }
 .study-plan-editor-actions :is(.note-button, .workspace-button) { margin: 0; }
 
 .study-plan-periods { display: grid; gap: 18px; }

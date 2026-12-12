@@ -4,9 +4,10 @@
   align-items: flex-start;
   padding: 5px 10px;
   color: var(--app-text);
-  background: color-mix(in srgb, var(--relation-tone) 9%, transparent);
-  border: 1px solid color-mix(in srgb, var(--relation-tone) 34%, var(--app-border));
+  background: color-mix(in srgb, var(--relation-tone) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--relation-tone) 30%, var(--app-border));
   border-radius: var(--skin-radius, 11px);
+  transition: border-color var(--app-motion-duration) ease, background-color var(--app-motion-duration) ease, box-shadow var(--app-motion-duration) ease;
 }
 
 .network-group[data-overlap] {
@@ -14,11 +15,18 @@
   border-color: var(--relation-tone);
 }
 
-.network-group:is([data-highlighted], :has(button:hover, button:focus-visible)) {
+/* 普通悬停节点时仅做轻微边框呼应，避免整个分类框高频闪烁。 */
+.network-group[data-highlighted] {
+  border-color: color-mix(in srgb, var(--relation-tone) 48%, var(--app-border));
+  background: color-mix(in srgb, var(--relation-tone) 10.5%, transparent);
+}
+
+/* 拖动节点/模块、悬停模块标题或处于分类框重叠时再做明确强强调。 */
+.network-group:is([data-emphasis], :has(button:hover, button:focus-visible)) {
   border-style: solid;
   border-color: var(--app-accent-text);
-  box-shadow: inset 0 0 0 1px var(--app-accent-text);
-  background: color-mix(in srgb, var(--relation-tone) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent-text) 65%, transparent);
+  background: color-mix(in srgb, var(--relation-tone) 14%, transparent);
 }
 
 .network-module-handle {
@@ -44,9 +52,85 @@
 .network-module-handle[data-dragging] { cursor: grabbing; }
 .network-module-handle:disabled { cursor: default; }
 
-.network-entry-editor[data-category-editor] .workspace-segments > button { flex: 1; }
-.network-member-actions { margin-block-start: 12px; }
-.network-member-actions .relation-muted { flex: 1 1 160px; overflow-wrap: anywhere; }
+.network-menu-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.network-menu-title[data-kind]::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--relation-tone);
+}
+.network-menu-divider {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--app-border);
+}
+.workspace-context-menu.network-context-menu {
+  gap: 1px;
+}
+.workspace-context-menu.network-context-menu button:where(:not(.note-button)) {
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.network-entry-editor[data-category-editor] .workspace-segments {
+  width: 100%;
+}
+.network-entry-editor[data-category-editor] .workspace-segments > button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.network-member-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block: 10px 6px;
+  padding: 0 2px;
+}
+.network-member-toolbar > .relation-muted {
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.network-member-icon-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.network-member-icon-btn {
+  width: 28px;
+  min-height: 28px;
+  border-radius: var(--skin-radius, 6px);
+  color: var(--app-muted);
+}
+.network-member-icon-btn[data-active] {
+  background: var(--app-active);
+  border-color: var(--app-accent);
+  color: var(--app-accent-text);
+}
+.network-member-icon-btn[data-empty] {
+  opacity: 0.5;
+}
+.network-member-icon-btn[data-empty]:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.network-entry-editor[data-category-editor] details.reference-choices {
+  margin-top: 0;
+}
 
 .network-node:has(.network-node-category) { padding-block: 4px; }
 .network-node:has(.network-node-category span):not([data-dragging]) { z-index: 3; }

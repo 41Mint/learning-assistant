@@ -131,7 +131,7 @@
   border-radius: 14px;
   border-color: transparent;
 }
-:root[data-skin="gravity"] :is(.workspace-dialog, .resource-search) {
+:root[data-skin="gravity"] :is(.workspace-dialog, .network-entry-editor, .resource-search) {
   border-radius: 24px;
   border-color: color-mix(in srgb, var(--app-border) 65%, transparent);
   box-shadow: var(--app-picker-shadow);
