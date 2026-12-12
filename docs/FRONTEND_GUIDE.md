@@ -51,6 +51,8 @@
 
 日志标签支持双击原位编辑，触屏轻点或键盘激活也可进入。Enter 保存，Esc 或点开其他区域取消，保存或按 Esc 后焦点回到标签。[日志标签](../src/components/StudyLog/LogMetadataField.tsx)
 
+知识网络的半透明分组框与节点共用资料类型色，词条用紫色、日志用蓝色、代码用绿色。分类框可以重叠。跨框词条以“原分类 ∩ 重叠分类”标注位置，悬停、键盘聚焦或选中时用实线突出所属框，虚线标出其他重叠框。被动覆盖的词条按需提示原分类。节点尺寸保持不变，避免连线端点跳动。标题重合时优先错开，右键交集空白处先选择分类。[分组样式](../src/styles/network-groups.css)
+
 ## 展开与收起
 
 普通折叠区可用 `details` 和 `summary`，沿用全局双向过渡。添加、编辑任务和项目代码等原位表单复用 `InlineReveal`，用 `aria-expanded` 表示状态。收起时立即让内部控件退出键盘焦点顺序，并把焦点交还触发按钮，过渡结束后卸载表单。时长和缓动使用 `--app-motion-duration` 与 `--app-motion-ease`。系统开启减少动态效果时，时长为零。实践记录/练习、知识词条及今日/历史日志编辑页共用覆盖原页面的模糊浮层（`.workspace-editor-overlay` / `.workspace-editor-sheet`），与 `.workspace-dialog` 统一背板模糊和淡入动效，保留背景上下文且允许继续切换侧栏和打开智能体。[通用展开组件](../src/components/common/InlineReveal.tsx) · [全局样式](../src/index.css)

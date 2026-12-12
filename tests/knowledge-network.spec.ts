@@ -902,6 +902,260 @@ function savedKnowledge(page: Page): Promise<KnowledgeData> {
   return page.evaluate(() => JSON.parse(localStorage.getItem('learning-assistant:knowledge')!));
 }
 
+test('拖向空白处可持续扩框，拖回自动缩小，整组移动后仍能单独移回', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await seedNetwork(page);
+  await page.goto('/#network');
+  await filterButton(page).click();
+  await selectVisibleModules(page, ['未分类']);
+  await filterButton(page).click();
+  const graph = page.getByRole('group', { name: '知识网络图', exact: true });
+  const panel = graph.locator('[data-network-module=""]');
+  const header = graph.getByRole('button', { name: '管理模块 未分类' });
+  const node = graph.getByRole('button', { name: '单例', exact: true });
+  const label = node.locator('small');
+  const before = await canvasPositions(graph);
+  const width = () => panel.evaluate((element) => element.clientWidth);
+  const originalWidth = await width();
+  await node.hover();
+  await expect(panel).toHaveAttribute('data-highlighted', 'true');
+  await dragBy(page, node, -46, -16);
+  expect(await width()).toBeGreaterThan(originalWidth);
+  await expect(label).toHaveCount(0);
+  await dragBy(page, node, 46, 16);
+  expect(await width()).toBe(originalWidth);
+  await dragBy(page, node, -200, 125);
+  await expect(label).toHaveCount(0);
+  expect(await width()).toBe(originalWidth + 200);
+  expect(await panel.evaluate((element) => element.clientHeight)).toBeGreaterThan(200);
+  await header.click();
+  await expect(page.getByRole('menuitem', { name: '收拢分类框（移回 1 个）' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /跨框词条/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await dragBy(page, header, 40, 18);
+  const moved = await canvasPositions(graph);
+  expect(moved.singleton.x - before.singleton.x).toBeCloseTo(-160, 0);
+  await node.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '将此词条移回原位' }).click();
+  await expect(label).toHaveCount(0);
+  expect(await width()).toBe(originalWidth);
+  const returned = await canvasPositions(graph);
+  expect(returned.singleton.x - before.singleton.x).toBeCloseTo(40, 0);
+  expect(returned.singleton.y - before.singleton.y).toBeCloseTo(18, 0);
+  await page.keyboard.press('Control+z');
+  expect(await canvasPositions(graph)).toEqual(moved);
+  expect(await width()).toBe(originalWidth + 200);
+  await page.keyboard.press('Control+Shift+z');
+  expect(await canvasPositions(graph)).toEqual(returned);
+});
+
+test('分类框可重叠，交集标明原分类，收回跨框词条可撤销且保留数据', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1600, height: 960 });
+  await seedNetwork(page);
+  await page.goto('/#network');
+  await filterButton(page).click();
+  await selectVisibleModules(page, ['渲染', '交互']);
+  await page.getByRole('group', { name: '知识网络图层' }).getByRole('button', { name: '学习日志' }).click();
+  await filterButton(page).click();
+  const graph = page.getByRole('group', { name: '知识网络图', exact: true });
+  const from = graph.locator('[data-network-module="渲染"]');
+  const to = graph.locator('[data-network-module="交互"]');
+  const node = graph.getByRole('button', { name: '像素单位', exact: true });
+  const sprite = graph.getByRole('button', { name: '精灵切片', exact: true });
+  const saved = await savedKnowledge(page);
+  await dragBy(page, sprite, 8, 8);
+  const before = await canvasPositions(graph);
+  const source = (await node.boundingBox())!;
+  const target = (await to.boundingBox())!;
+  // Both five-member groups have a free slot in the bottom right corner.
+  await dragBy(page, node, target.x + target.width - source.width - 16 - source.x,
+    target.y + target.height - source.height - 16 - source.y);
+  await expect(node.locator('small')).toHaveText('渲染 ∩ 交互');
+  await expect(node).toHaveAccessibleDescription('所属分类「渲染」，与「交互」重叠，仅影响布局');
+  const movedNode = (await node.boundingBox())!;
+  for (const panel of [from, to]) {
+    const frame = (await panel.boundingBox())!;
+    expect(movedNode.x).toBeGreaterThan(frame.x);
+    expect(movedNode.x + movedNode.width).toBeLessThan(frame.x + frame.width);
+    expect(movedNode.y).toBeGreaterThan(frame.y);
+    expect(movedNode.y + movedNode.height).toBeLessThan(frame.y + frame.height);
+  }
+  await node.click();
+  await page.mouse.move(0, 0);
+  await expect(node).toHaveAttribute('aria-pressed', 'true');
+  await expect(from).toHaveAttribute('data-highlighted', 'true');
+  await expect(to).not.toHaveAttribute('data-highlighted');
+  await expect(to).toHaveAttribute('data-overlap', 'true');
+  await expect(graph.locator('.network-node-category')).toHaveCount(1);
+  await expect(from.getByRole('button')).toHaveCount(1);
+  const header = from.getByRole('button', { name: '管理模块 渲染' });
+  const collect = page.getByRole('menuitem', { name: '收回 1 个跨框词条' });
+  await graph.screenshot({ path: testInfo.outputPath('network-overlap.png') });
+  await header.click({ button: 'right' });
+  await expect(collect).toBeVisible();
+  const displaced = await canvasPositions(graph);
+  await collect.click();
+  await expect(collect).toHaveCount(0);
+  expect(await canvasPositions(graph)).toEqual(before);
+  await header.click();
+  await expect(collect).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+z');
+  expect(await canvasPositions(graph)).toEqual(displaced);
+  await filterButton(page).click();
+  await selectVisibleModules(page, []);
+  await expect(graph.locator('.network-node')).toHaveCount(0);
+  const emptyBounds = (await graph.locator('.network-lines').getAttribute('viewBox'))!.split(' ').map(Number);
+  expect(emptyBounds.every(Number.isFinite)).toBe(true);
+  await selectVisibleModules(page, ['渲染', '交互']);
+  await filterButton(page).click();
+  await expect(node.locator('small')).toHaveText('渲染 ∩ 交互');
+  await header.press('Enter');
+  await expect(collect).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+Shift+z');
+  expect(await canvasPositions(graph)).toEqual(before);
+  expect(await savedKnowledge(page)).toEqual(saved);
+});
+
+test('向上扩框时两个标题均可管理，缩放后右键交集可选分类新建词条', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1600, height: 960 });
+  await page.goto('/?workspace=knowledge-demo#network');
+  await filterButton(page).click();
+  await selectVisibleModules(page, ['2D 渲染', '物理与碰撞']);
+  for (const name of ['学习日志', '代码版本']) {
+    await page.getByRole('group', { name: '知识网络图层' }).getByRole('button', { name }).click();
+  }
+  await filterButton(page).click();
+  const graph = page.getByRole('group', { name: '知识网络图', exact: true });
+  const term = graph.getByRole('button', { name: '碰撞体', exact: true });
+  const top = graph.getByRole('button', { name: '精灵切片', exact: true });
+  const upper = (await top.boundingBox())!;
+  const lower = (await term.boundingBox())!;
+  await dragBy(page, term, 96, upper.y - lower.y);
+  await expect(term.locator('small')).toHaveText('物理与碰撞 ∩ 2D 渲染');
+  await expect(top.locator('small')).toHaveCount(0);
+  const menu = page.getByRole('menu', { name: '画布操作' });
+  for (const category of ['2D 渲染', '物理与碰撞']) {
+    await graph.getByRole('button', { name: '管理模块 ' + category }).click();
+    await expect(menu.getByText(category, { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+  }
+  await page.getByRole('button', { name: '缩小知识网络' }).click();
+  const frame = (await graph.locator('[data-network-module="2D 渲染"]').boundingBox())!;
+  await page.mouse.click(frame.x + frame.width - 22, frame.y + 12, { button: 'right' });
+  await expect(menu.getByText('选择要管理的分类')).toBeVisible();
+  await graph.screenshot({ path: testInfo.outputPath('network-overlap-menu.png') });
+  await menu.getByRole('menuitem', { name: '2D 渲染' }).click();
+  await menu.getByRole('menuitem', { name: '新建词条' }).click();
+  const dialog = page.getByRole('dialog', { name: '在画布中新建词条' });
+  await expect(dialog.getByRole('combobox', { name: '分类（可选）' })).toHaveValue('2D 渲染');
+  await dialog.getByRole('button', { name: '取消词条编辑' }).click();
+  await page.keyboard.press('Control+z');
+  await expect(term.locator('small')).toHaveCount(0);
+});
+
+test('整组移动形成的交集不会把原地词条算作跨框，主动移入的词条可以单独收回', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 960 });
+  await seedNetwork(page);
+  await page.goto('/#network');
+  await filterButton(page).click();
+  await selectVisibleModules(page, ['渲染', '交互']);
+  await filterButton(page).click();
+  const graph = page.getByRole('group', { name: '知识网络图', exact: true });
+  const [left, right] = await graph.locator('.network-group[data-kind="entry"]').evaluateAll((items) =>
+    items.map((element) => (element as HTMLElement).dataset.networkModule!));
+  const header = (category: string) => graph.getByRole('button', { name: '管理模块 ' + category });
+  await dragBy(page, header(right), -150, 0);
+  await page.mouse.move(0, 0);
+  await expect(graph.locator('.network-node-category')).toHaveCount(0);
+  await header(left).click();
+  await expect(page.getByRole('menuitem', { name: /收回/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const before = await canvasPositions(graph);
+  const [id] = terms.find(([id, , category]) => category === left && before[id].y > before[left].y + 190)!;
+  const term = graph.locator(`[data-network-entry="${id}"]`);
+  await dragBy(page, term, 210, 0);
+  await expect(term.locator('small')).toHaveText(left + ' ∩ ' + right);
+  await header(left).click();
+  await page.getByRole('menuitem', { name: '收回 1 个跨框词条' }).click();
+  expect(await canvasPositions(graph)).toEqual(before);
+});
+
+test('仅边缘重叠时不标成交集，词条中心进入后显示交集，跨分类多选可分组收拢', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await seedNetwork(page);
+  await page.goto('/#network');
+  await filterButton(page).click();
+  await selectVisibleModules(page, ['C#', '未分类']);
+  await filterButton(page).click();
+  const graph = page.getByRole('group', { name: '知识网络图', exact: true });
+  const singleton = graph.getByRole('button', { name: '单例', exact: true });
+  const before = await canvasPositions(graph);
+  await dragBy(page, singleton, -46, 0);
+  expect((await canvasPositions(graph))[''].x).toBeCloseTo(before[''].x - 46, 0);
+  await expect(singleton.locator('small')).toHaveCount(0);
+  await dragBy(page, singleton, -110, 82);
+  await expect(singleton.locator('small')).toHaveText('未分类 ∩ C#');
+  await expect(singleton).toHaveAccessibleDescription('所属分类「未分类」，与「C#」重叠，仅影响布局');
+  await singleton.press('Shift+F10');
+  await page.getByRole('menuitem', { name: '将此词条移回原位' }).click();
+  await expect(singleton.locator('small')).toHaveCount(0);
+
+  for (const name of ['单例', '事件', '委托']) {
+    await graph.getByRole('button', { name, exact: true }).click({ modifiers: ['Shift'] });
+  }
+  await dragBy(page, singleton, 0, -170);
+  const moved = await canvasPositions(graph);
+  const header = graph.getByRole('button', { name: '管理模块 C#' });
+  await header.click();
+  const collect = page.getByRole('menuitem', { name: '收拢分类框（移回 2 个）' });
+  await collect.click();
+  await expect(collect).toHaveCount(0);
+  await graph.getByRole('button', { name: '管理模块 未分类' }).click();
+  await expect(page.getByRole('menuitem', { name: '收拢分类框（移回 1 个）' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  expect(await canvasPositions(graph)).toEqual({ ...before, singleton: moved.singleton, '': moved[''] });
+  await page.keyboard.press('Control+z');
+  expect(await canvasPositions(graph)).toEqual(moved);
+  await header.click();
+  await expect(collect).toBeVisible();
+});
+
+test('同组同时有扩框和跨框词条时，收拢与收回互不影响', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 960 });
+  await seedNetwork(page);
+  await page.goto('/#network');
+  await filterButton(page).click();
+  await selectVisibleModules(page, ['C#', '未分类']);
+  await filterButton(page).click();
+  const graph = page.getByRole('group', { name: '知识网络图', exact: true });
+  const header = graph.getByRole('button', { name: '管理模块 C#' });
+  const delegate = graph.getByRole('button', { name: '委托', exact: true });
+  const event = graph.getByRole('button', { name: '事件', exact: true });
+  const initial = await canvasPositions(graph);
+  await dragBy(page, delegate, -140, 0);
+  const extended = await canvasPositions(graph);
+  expect(extended['C#'].x).toBeLessThan(initial['C#'].x);
+  await dragBy(page, event, initial[''].x - initial.event.x - 25, initial[''].y - initial.event.y + 58);
+  const both = await canvasPositions(graph);
+  expect(both['C#']).toEqual(extended['C#']);
+  await expect(event.locator('small')).toHaveText('C# ∩ 未分类');
+  const shrink = page.getByRole('menuitem', { name: '收拢分类框（移回 1 个）' });
+  const collect = page.getByRole('menuitem', { name: '收回 1 个跨框词条' });
+  await header.click();
+  await expect(shrink).toBeVisible();
+  await collect.click();
+  expect(await canvasPositions(graph)).toEqual(extended);
+  await page.keyboard.press('Control+z');
+  await header.click();
+  await shrink.click();
+  expect(await canvasPositions(graph)).toEqual({ ...initial, event: both.event });
+  await expect(event.locator('small')).toHaveText('C# ∩ 未分类');
+});
+
 test('整组拖动带动模块成员和连线，拖动与复位可按步撤销和重做', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedNetwork(page);
@@ -999,6 +1253,117 @@ test('Shift 多选和框选可共同移动节点，并批量分类与撤销', as
   await expect(sidebar.getByRole('heading', { name: '已选 2 个节点' })).toHaveCount(0);
   await expect(sprite).toHaveAttribute('aria-pressed', 'false');
   await expect(pointer).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('分类菜单的新建词条按所点分类预填，取消不写入，保存后定位新词条', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seedNetwork(page);
+  await page.goto('/#network');
+  const graph = page.getByRole('group', { name: '知识网络图', exact: true });
+  const add = page.getByRole('menuitem', { name: '新建词条' });
+  const dialog = page.getByRole('dialog', { name: '在画布中新建词条' });
+  const category = dialog.getByRole('combobox', { name: '分类（可选）', exact: true });
+  const before = await savedKnowledge(page);
+  await graph.getByRole('button', { name: '管理模块 未分类' }).click();
+  await add.click();
+  await expect(category).toHaveValue('');
+  await dialog.getByLabel('词条名称（必填）').fill('不保存的词条');
+  await dialog.getByRole('button', { name: '取消词条编辑' }).click();
+  expect(await savedKnowledge(page)).toEqual(before);
+
+  await filterButton(page).click();
+  await selectVisibleModules(page, ['渲染', '交互']);
+  await page.getByRole('checkbox', { name: '只看跨模块关联' }).check();
+  await filterButton(page).click();
+  await graph.getByRole('button', { name: '管理模块 渲染' }).click({ button: 'right' });
+  await add.click();
+  await expect(category).toHaveValue('渲染');
+  await dialog.getByLabel('词条名称（必填）').fill('像素密度');
+  await dialog.getByRole('button', { name: '保存词条' }).click();
+  await expect(graph.getByRole('button', { name: '像素密度', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect((await savedKnowledge(page)).entries.find(({ title }) => title === '像素密度')?.category).toBe('渲染');
+  await filterButton(page).click();
+  await expect(page.getByRole('checkbox', { name: '只看跨模块关联' })).toBeChecked();
+});
+
+test('整理成员可从隐藏分类和未分类移入，保留关联、筛选并可整批撤销与重做', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seedNetwork(page);
+  await page.goto('/#network');
+  const graph = page.getByRole('group', { name: '知识网络图', exact: true });
+  const header = graph.getByRole('button', { name: '管理模块 交互' });
+  const ppu = graph.getByRole('button', { name: '像素单位', exact: true });
+  const before = await savedKnowledge(page);
+  await dragBy(page, ppu, -180, 0);
+  const moved = await canvasPositions(graph);
+  await header.click();
+  await page.getByRole('menuitem', { name: '仅显示此模块' }).click();
+  await expect(ppu).toHaveCount(0);
+  await header.click();
+  await page.getByRole('menuitem', { name: '整理成员' }).click();
+  const dialog = page.getByRole('dialog', { name: '整理模块成员' });
+  const save = dialog.getByRole('button', { name: '保存分类' });
+  const search = dialog.getByRole('searchbox');
+  await search.fill('指针');
+  await dialog.getByRole('checkbox', { name: '指针输入' }).check();
+  await dialog.getByRole('button', { name: '移入本分类' }).click();
+  await expect(search).toHaveValue('');
+  await expect(save).toBeDisabled();
+  await expect(dialog.getByRole('combobox')).toHaveCount(0);
+  await expect(dialog.getByRole('checkbox', { name: /指针输入/ })).toHaveCount(0);
+  await search.fill('PPU');
+  await dialog.getByRole('checkbox', { name: '像素单位 · 渲染' }).check();
+  await search.fill('未分类');
+  await dialog.getByRole('checkbox', { name: '单例 · 未分类' }).check();
+  await expect(dialog.getByText('将 2 个词条移至「交互」。')).toBeVisible();
+  expect(await savedKnowledge(page)).toEqual(before);
+  await save.click();
+  await expect(graph.locator('.network-group[data-kind="entry"]')).toHaveCount(1);
+  await expect(graph.locator('.network-node[data-kind="entry"]')).toHaveCount(7);
+  await header.click();
+  await expect(page.getByRole('menuitem', { name: /收拢分类框|收回/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const after = await savedKnowledge(page);
+  expect(after.entries.filter(({ id }) => ['ppu', 'singleton'].includes(id)).map(({ category }) => category)).toEqual(['交互', '交互']);
+  expect(after.relations).toEqual(before.relations);
+  expect(after.logLinks).toEqual(before.logLinks);
+  await page.keyboard.press('Control+z');
+  await expect(graph.locator('.network-node[data-kind="entry"]')).toHaveCount(5);
+  expect((await savedKnowledge(page)).entries.map(({ category }) => category)).toEqual(before.entries.map(({ category }) => category));
+  await filterButton(page).click();
+  await selectVisibleModules(page, ['渲染', '交互', 'C#', '未分类']);
+  await filterButton(page).click();
+  expect(await canvasPositions(graph)).toEqual(moved);
+  await page.keyboard.press('Control+Shift+z');
+  expect((await savedKnowledge(page)).entries.map(({ category }) => category)).toEqual(after.entries.map(({ category }) => category));
+});
+
+test('移入时原分类已有变动会阻止整批保存，重新打开后按最新分类筛选', async ({ page }) => {
+  await seedNetwork(page);
+  await page.goto('/#network');
+  const header = page.getByRole('button', { name: '管理模块 未分类' });
+  const dialog = page.getByRole('dialog', { name: '整理模块成员' });
+  const open = async () => {
+    await header.click();
+    await page.getByRole('menuitem', { name: '整理成员' }).click();
+    await dialog.getByRole('button', { name: '移入本分类' }).click();
+  };
+  await open();
+  await dialog.getByRole('checkbox', { name: '像素单位 · 渲染' }).check();
+  await dialog.getByRole('checkbox', { name: '委托 · C#' }).check();
+  await page.evaluate(async () => {
+    const { useKnowledgeStore } = await import('/src/store/knowledgeStore.ts');
+    useKnowledgeStore.getState().applyEntryCategories([{ id: 'delegate', from: 'C#', to: '交互' }]);
+  });
+  const before = await savedKnowledge(page);
+  await dialog.getByRole('button', { name: '保存分类' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('词条分类已有其他修改');
+  expect(await savedKnowledge(page)).toEqual(before);
+  await dialog.getByRole('button', { name: '取消编辑' }).click();
+  await open();
+  await dialog.getByRole('checkbox', { name: '委托 · 交互' }).check();
+  await dialog.getByRole('button', { name: '保存分类' }).click();
+  expect((await savedKnowledge(page)).entries.find(({ id }) => id === 'delegate')?.category).toBe('');
 });
 
 test('模块菜单可整理成员、重命名与合并分类，撤销时保留关系', async ({ page }) => {
@@ -1148,6 +1513,7 @@ test('日志与代码分组可整组移动、撤销和隐藏，图层恢复后�
     expect(await canvasPositions(graph)).toEqual(moved);
 
     await header.click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: /新建词条|整理成员|收回|收拢/ })).toHaveCount(0);
     await page.getByRole('menuitem', { name: '隐藏此模块', exact: true }).click();
     await expect(header).toHaveCount(0);
     await expect(card).toHaveCount(0);

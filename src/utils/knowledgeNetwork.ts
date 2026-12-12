@@ -171,6 +171,12 @@ export function translateNetworkLayout(edits: NetworkLayoutEdits, target: Networ
   return { ...edits, [field]: offsets };
 }
 
+export function restoreNetworkNodes(edits: NetworkLayoutEdits, keys: Iterable<string>): NetworkLayoutEdits {
+  const nodes = new Map(edits.nodes);
+  for (const key of keys) nodes.delete(key);
+  return nodes.size === edits.nodes.size ? edits : { ...edits, nodes };
+}
+
 export function renameModuleOffset(edits: NetworkLayoutEdits, from: string, to: string, merge: boolean): NetworkLayoutEdits {
   const key = networkModuleKey('entry', from);
   const offset = edits.modules.get(key);
@@ -216,7 +222,7 @@ export function layoutKnowledgeNetwork(nodes: RelationNode[], connections: Relat
       y += rowHeight + GROUP_GAP;
       rowHeight = 0;
     }
-    const placed = { ...panel, x, y };
+    const placed = { ...panel, x, y, members: group };
 
     // Keep linked terms near each other within a category.
     const pending = new Set(group.sort((a, b) => (neighbors.get(b)?.length ?? 0) - (neighbors.get(a)?.length ?? 0)
@@ -246,8 +252,76 @@ export function layoutKnowledgeNetwork(nodes: RelationNode[], connections: Relat
   return { positions, panels, bounds };
 }
 
+type NetworkPanel = ReturnType<typeof layoutKnowledgeNetwork>['panels'][number];
+
+// Start from the translated grid on every preview, so dragging back also shrinks the frame.
+function fitCategoryPanel(base: NetworkPanel, positions: Map<RelationNode, Position>, edits: NetworkLayoutEdits) {
+  let panel = base;
+  const expanded = new Set<string>();
+  for (const node of base.members) {
+    const key = relationNodeKey(node);
+    if (!edits.nodes.has(key)) continue;
+    const position = positions.get(node)!;
+    const left = position.x - GROUP_PADDING;
+    const top = position.y - GROUP_HEADER;
+    const right = position.x + NETWORK_NODE_WIDTH + GROUP_PADDING;
+    const bottom = position.y + NETWORK_NODE_HEIGHT + GROUP_PADDING;
+    if (left >= base.x && top >= base.y && right <= base.x + base.width && bottom <= base.y + base.height) continue;
+
+    const x = Math.min(panel.x, left);
+    const y = Math.min(panel.y, top);
+    const endX = Math.max(panel.x + panel.width, right);
+    const endY = Math.max(panel.y + panel.height, bottom);
+    expanded.add(key);
+    panel = { ...panel, x, y, width: endX - x, height: endY - y };
+  }
+  return { panel, expanded };
+}
+
+export function networkPanelContains(panel: NetworkPanel, { x, y }: Position) {
+  return x >= panel.x && x < panel.x + panel.width && y >= panel.y && y < panel.y + panel.height;
+}
+
+// Two frames can share a top edge. Reserve separate title slots there, leaving
+// the cards above the frame clickable even when they belong to another group.
+function panelTitles(panels: NetworkPanel[], positions: Map<RelationNode, Position>) {
+  const titles = new Map<string, { offset: number; width: number }>();
+  const preferredWidth = NETWORK_NODE_WIDTH + GROUP_PADDING * 2;
+  const occupied = Array.from(positions.values(), ({ x, y }) => ({
+    left: x, top: y, right: x + NETWORK_NODE_WIDTH, bottom: y + NETWORK_NODE_HEIGHT,
+  }));
+  // The narrower frame has fewer possible positions.
+  for (const panel of [...panels].sort((a, b) => a.width - b.width)) {
+    const row = occupied.filter((area) => Math.round(area.top - panel.y) < GROUP_HEADER && Math.round(area.bottom - panel.y) > 0
+      && area.left < panel.x + panel.width && area.right > panel.x).sort((a, b) => a.left - b.left);
+    let left = panel.x;
+    let start = left;
+    let width = 0;
+    for (const area of [...row, { left: panel.x + panel.width, right: panel.x + panel.width }]) {
+      if (area.left - left > width) {
+        start = left;
+        width = area.left - left;
+        if (width >= preferredWidth) break;
+      }
+      left = Math.max(left, area.right);
+    }
+    if (width < GROUP_HEADER) continue;
+    const shared = panels.some((other) => other !== panel && Math.abs(other.y - panel.y) < GROUP_HEADER
+      && other.x < start + width && other.x + other.width > start);
+    const reserved = shared ? Math.min(width, preferredWidth, panel.width / 2) : width;
+    if (start > panel.x || reserved < panel.width) titles.set(panel.key, { offset: start - panel.x, width: reserved });
+    occupied.push({ left: start, right: start + reserved, top: panel.y, bottom: panel.y + GROUP_HEADER });
+  }
+  return titles;
+}
+
 export function applyNetworkLayout(automatic: ReturnType<typeof layoutKnowledgeNetwork>, edits: NetworkLayoutEdits) {
-  if (!automatic.panels.length || (!edits.nodes.size && !edits.modules.size)) return automatic;
+  const overlapsByNode = new Map<string, NetworkPanel[]>();
+  const crossedByModule = new Map<string, Set<string>>();
+  const expandedByModule = new Map<string, Set<string>>();
+  if (!automatic.panels.length || (!edits.nodes.size && !edits.modules.size)) {
+    return { ...automatic, overlapsByNode, crossedByModule, expandedByModule, titles: undefined };
+  }
   const bounds: NetworkBounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   const include = ({ x, y }: Position, width: number, height: number) => {
     bounds.left = Math.min(bounds.left, x - GROUP_PADDING);
@@ -266,13 +340,47 @@ export function applyNetworkLayout(automatic: ReturnType<typeof layoutKnowledgeN
     positions.set(node, moved);
     include(moved, NETWORK_NODE_WIDTH, NETWORK_NODE_HEIGHT);
   }
-  const panels = automatic.panels.map((panel) => {
-    const offset = edits.modules.get(panel.key);
-    const moved = offset ? { ...panel, x: panel.x + offset.x, y: panel.y + offset.y } : panel;
-    include(moved, moved.width, moved.height);
-    return moved;
+  const panels = automatic.panels.map((original) => {
+    const offset = edits.modules.get(original.key);
+    const base = offset ? { ...original, x: original.x + offset.x, y: original.y + offset.y } : original;
+    let panel = base;
+    if (base.kind === 'entry' && edits.nodes.size) {
+      const fitted = fitCategoryPanel(base, positions, edits);
+      panel = fitted.panel;
+      if (fitted.expanded.size) expandedByModule.set(panel.key, fitted.expanded);
+    }
+    include(panel, panel.width, panel.height);
+    return panel;
   });
-  return { positions, panels, bounds };
+
+  // Finish all frames first. An expanding neighbour can cover stationary entries.
+  // Only recall a term if its own movement put it in another frame.
+  const categories = panels.filter((panel) => panel.kind === 'entry');
+  for (const panel of categories) {
+    const neighbours = categories.filter((other) => other !== panel && panel.x < other.x + other.width
+      && other.x < panel.x + panel.width && panel.y < other.y + other.height && other.y < panel.y + panel.height);
+    if (!neighbours.length) continue;
+    const expanded = expandedByModule.get(panel.key);
+    const crossed = new Set<string>();
+    for (const node of panel.members) {
+      const { x, y } = positions.get(node)!;
+      const center = { x: x + NETWORK_NODE_WIDTH / 2, y: y + NETWORK_NODE_HEIGHT / 2 };
+      const overlapping = neighbours.filter((other) => networkPanelContains(other, center));
+      if (!overlapping.length) continue;
+      const key = relationNodeKey(node);
+      overlapsByNode.set(key, overlapping);
+      const delta = edits.nodes.get(key);
+      if (!delta) continue;
+      const home = { x: center.x - delta.x, y: center.y - delta.y };
+      if (overlapping.some((other) => !networkPanelContains(other, home))) {
+        expanded?.delete(key);
+        crossed.add(key);
+      }
+    }
+    if (crossed.size) crossedByModule.set(panel.key, crossed);
+    if (!expanded?.size) expandedByModule.delete(panel.key);
+  }
+  return { positions, panels, bounds, overlapsByNode, crossedByModule, expandedByModule, titles: panelTitles(panels, positions) };
 }
 
 export function networkLine(first: Position, second: Position): Position & { path: string; labelWidth?: number } {

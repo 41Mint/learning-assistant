@@ -7,7 +7,7 @@ import { useStudyLogStore } from '../../store/studyLogStore';
 import { relationHref, useWorkspaceStore, workspaceResourceTarget } from '../../store/workspaceStore';
 import type { RelationAnnotation } from '../../types/relations';
 import { compareKnowledgeModules, emptyNetworkLayout, filterKnowledgeSelection, focusKnowledgeNetwork,
-  renameModuleOffset, visibleKnowledgeNetwork } from '../../utils/knowledgeNetwork';
+  renameModuleOffset, restoreNetworkNodes, visibleKnowledgeNetwork } from '../../utils/knowledgeNetwork';
 import type { NetworkLayers, NetworkLayoutEdits } from '../../utils/knowledgeNetwork';
 import { cleanRelationAnnotation } from '../../utils/relationAnnotation';
 import { buildRelationNetwork, relationLabel, relationNodeKey } from '../../utils/relations';
@@ -30,7 +30,7 @@ import { historyShortcut } from '../../utils/workspaceHistory';
 import type { HistoryDirection } from '../../utils/workspaceHistory';
 
 type LinkDraft = { first: string; second: string };
-type EditorTarget = { kind: 'entry'; id?: string } | CategoryEditorTarget;
+type EditorTarget = { kind: 'entry'; id?: string; initialCategory?: string } | CategoryEditorTarget;
 type BatchScope = 'all' | 'direct' | 'intermediate';
 interface BatchSelection { keys: Set<string>; scope: BatchScope; detailKey?: string }
 interface KeyboardLock {
@@ -357,7 +357,7 @@ export default function KnowledgeNetwork({ active }: { active: boolean }) {
     editor.current?.showModal();
   };
   const closeEditor = () => editor.current?.close();
-  const newEntry = () => openEditor({ kind: 'entry' });
+  const newEntry = (initialCategory?: string) => openEditor({ kind: 'entry', initialCategory });
   const entrySaved = (id: string) => {
     if (editorTarget?.kind === 'entry' && !editorTarget.id) {
       const entry = useKnowledgeStore.getState().entries.find((item) => item.id === id);
@@ -409,21 +409,16 @@ export default function KnowledgeNetwork({ active }: { active: boolean }) {
     }
     return id;
   };
-  const saveCategories = (target: CategoryEditorTarget, ids: string[], to: string) => {
-    const store = useKnowledgeStore.getState();
-    const current = new Map(store.entries.map((entry) => [entry.id, entry]));
-    const changes = ids.map((id) => {
-      const entry = current.get(id);
-      if (!entry || (target.kind !== 'batch' && entry.category !== target.category)) {
-        throw new Error('词条或分类已有变化，请重新打开编辑。');
-      }
-      return { id, from: entry.category, to };
-    });
+  const saveCategories = (target: CategoryEditorTarget, changes: EntryCategoryChange[]) => {
+    if (!changes.length) return;
+    const { to } = changes[0];
     const inverse = changes.map(({ id, from, to }) => ({ id, from: to, to: from }));
-    const nextLayout = target.kind === 'rename' ? renameModuleOffset(layoutEdits, target.category, to, categories.includes(to)) : layoutEdits;
+    const movingIn = target.kind === 'members' && target.category === to;
+    const nextLayout = target.kind === 'rename' ? renameModuleOffset(layoutEdits, target.category, to, categories.includes(to))
+      : restoreNetworkNodes(layoutEdits, changes.map(({ id }) => relationNodeKey({ kind: 'entry', id })));
     const apply = (changes: EntryCategoryChange[], layout: NetworkLayoutEdits) => {
       useKnowledgeStore.getState().applyEntryCategories(changes);
-      keepMovedEntriesVisible(changes);
+      if (!movingIn) keepMovedEntriesVisible(changes);
       setLayoutEdits(layout);
     };
     apply(changes, nextLayout);
@@ -581,11 +576,10 @@ export default function KnowledgeNetwork({ active }: { active: boolean }) {
         {editorTarget?.kind === 'entry' && (editorTarget.id && !editorEntry
           ? <><p role="alert">这个词条已不存在。</p><button type="button" className="note-button secondary" onClick={closeEditor}>关闭</button></>
           : <KnowledgeEditor key={editorTarget.id ?? 'new'} entry={editorEntry} categories={categories}
-            initialCategory={visibleModules.length === 1 ? visibleModules[0] : undefined} saveEntry={saveInlineEntry} onSave={entrySaved} onCancel={closeEditor} />)}
+            initialCategory={editorTarget.initialCategory ?? (visibleModules.length === 1 ? visibleModules[0] : undefined)}
+            saveEntry={saveInlineEntry} onSave={entrySaved} onCancel={closeEditor} />)}
         {editorTarget && editorTarget.kind !== 'entry' && <NetworkCategoryEditor title={CATEGORY_EDITOR_TITLES[editorTarget.kind]} target={editorTarget} categories={categories}
-          entries={editorTarget.kind === 'batch' ? entries.filter((entry) => editorTarget.ids.includes(entry.id))
-            : entries.filter((entry) => entry.category === editorTarget.category)}
-          onSave={(ids, category) => saveCategories(editorTarget, ids, category)} onCancel={closeEditor} />}
+          entries={entries} onSave={(changes) => saveCategories(editorTarget, changes)} onCancel={closeEditor} />}
       </dialog>
       {active && removalTarget && <WorkspaceDialog title="移除这条连线？" action="确认移除" destructive
         onSave={() => removeLink(removalTarget)} onClose={() => setRemovalTarget(null)}>

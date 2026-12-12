@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode, Ref } from 'react';
 import { applyNetworkLayout, emptyNetworkLayout, layoutKnowledgeNetwork, NETWORK_NODE_HEIGHT, NETWORK_NODE_WIDTH,
-  networkLine, networkModuleKey, selectedNetworkLine, translateNetworkLayout } from '../../utils/knowledgeNetwork';
+  networkLine, networkModuleKey, networkPanelContains, restoreNetworkNodes, selectedNetworkLine, translateNetworkLayout } from '../../utils/knowledgeNetwork';
 import type { NetworkBounds, NetworkLayers, NetworkLayoutEdits, NetworkMoveTarget, Position } from '../../utils/knowledgeNetwork';
 import { relationLabel, relationNodeKey, RELATION_KIND_LABELS } from '../../utils/relations';
 import type { RelationConnection, RelationNode } from '../../utils/relations';
 import { NetworkToolButton } from './NetworkToolbar';
+import '../../styles/network-groups.css';
 
 export interface KnowledgeNetworkCanvasHandle { fit: () => void; fitSelection: () => void; interacting: () => boolean }
 export interface NetworkMenuAction { label: string; run: () => void; disabled?: boolean; checked?: boolean }
@@ -27,7 +28,7 @@ interface Props {
   onOpenNode: (node: RelationNode) => void;
   onConnection: (connection: RelationConnection) => void;
   onBlankClick: () => void;
-  onNewEntry: () => void;
+  onNewEntry: (category?: string) => void;
   nodeMenuActions: (node: RelationNode) => NetworkMenuAction[];
   onRenameModule: (category: string) => void;
   onEditMembers: (category: string) => void;
@@ -49,7 +50,7 @@ interface LayoutDrag {
 }
 
 type ModuleTarget = { kind: 'module'; category: string } | { kind: 'layer'; layer: keyof NetworkLayers };
-type MenuTarget = { kind: 'blank' } | { kind: 'node'; key: string } | ModuleTarget;
+type MenuTarget = { kind: 'blank' } | { kind: 'node'; key: string } | { kind: 'overlap'; categories: string[] } | ModuleTarget;
 interface NetworkView extends Position { zoom: number }
 interface ViewportSize { width: number; height: number }
 const MAX_ZOOM = 1.8;
@@ -92,6 +93,8 @@ export default function KnowledgeNetworkCanvas({
   const manualView = selectionOnly ? selectionView : networkView;
   const setManualView = selectionOnly ? setSelectionView : setNetworkView;
   const [preview, setPreview] = useState<{ edits: NetworkLayoutEdits; target: NetworkMoveTarget } | null>(null);
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const [selectionBox, setSelectionBox] = useState<NetworkBounds | null>(null);
   const [menu, setMenu] = useState<(Position & { target: MenuTarget }) | null>(null);
   const aspectRatio = size.width && size.height ? size.width / size.height : 1.65;
@@ -343,6 +346,16 @@ export default function KnowledgeNetworkCanvas({
     const group = event.target.closest<HTMLElement>('[data-network-module], [data-network-layer]')?.dataset;
     const category = group?.networkModule;
     const layer = group?.networkLayer;
+    if (category !== undefined && !event.target.closest('button')) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const point = { x: (event.clientX - rect.left - origin.x) / zoom, y: (event.clientY - rect.top - origin.y) / zoom };
+      const categories = layout.panels.flatMap((panel) => panel.category !== null && networkPanelContains(panel, point) ? [panel.category] : []);
+      if (categories.length > 1) {
+        event.preventDefault();
+        openMenu({ kind: 'overlap', categories }, event.clientX, event.clientY);
+        return;
+      }
+    }
     const target: MenuTarget = node !== undefined ? { kind: 'node', key: node }
       : category !== undefined ? { kind: 'module', category }
       : layer === 'log' || layer === 'code' ? { kind: 'layer', layer } : { kind: 'blank' };
@@ -351,10 +364,27 @@ export default function KnowledgeNetworkCanvas({
     openMenu(target, event.clientX, event.clientY);
   };
   const moveTarget = preview?.target;
+  const movingKeys = moveTarget?.kind === 'nodes' ? new Set(moveTarget.keys) : null;
+  const activeKey = hoveredKey ?? focusedKey;
+  const highlightedKeys = movingKeys ?? (activeKey ? new Set([activeKey]) : new Set(selectedKeys));
+  if (!moveTarget && !activeKey && selectedNode) highlightedKeys.add(relationNodeKey(selectedNode));
+  const overlapKeys = new Set<string>();
+  for (const key of highlightedKeys) {
+    for (const other of layout.overlapsByNode.get(key) ?? []) overlapKeys.add(other.key);
+  }
   const menuNodeKey = menu?.target.kind === 'node' ? menu.target.key : undefined;
   const menuNode = menuNodeKey ? nodes.find((item) => relationNodeKey(item) === menuNodeKey) : undefined;
   const menuCategory = menu?.target.kind === 'module' ? menu.target.category : undefined;
   const menuLayer = menu?.target.kind === 'layer' ? menu.target.layer : undefined;
+  const menuModule = menuCategory !== undefined ? networkModuleKey('entry', menuCategory)
+    : menuNode?.kind === 'entry' ? networkModuleKey('entry', menuNode.detail) : undefined;
+  const menuCrossed = menuModule ? layout.crossedByModule.get(menuModule) : undefined;
+  const menuExpanded = menuModule ? layout.expandedByModule.get(menuModule) : undefined;
+  const collect = (keys: Iterable<string>, label: string) => {
+    closeMenu();
+    if (connecting || drag.current) return;
+    onLayoutEdit(restoreNetworkNodes(edits, keys), label);
+  };
 
   return (
     <div ref={frame} className="network-canvas" data-connecting={Boolean(connecting) || undefined}>
@@ -380,12 +410,19 @@ export default function KnowledgeNetworkCanvas({
           style={{ width: automatic.bounds.right, height: automatic.bounds.bottom, transform: `translate(${origin.x}px, ${origin.y}px) scale(${zoom})` }}>
           {layout.panels.map((panel) => {
             const category = panel.category;
+            const title = layout.titles?.get(panel.key);
+            const dragging = moveTarget?.kind === 'module' && moveTarget.key === panel.key;
+            const highlighted = moveTarget?.kind === 'module' ? dragging
+              : panel.members.some((node) => highlightedKeys.has(relationNodeKey(node)));
             const target: ModuleTarget = panel.kind === 'entry' ? { kind: 'module', category: category ?? '' } : { kind: 'layer', layer: panel.kind };
-            return <div key={panel.key} className="network-group" data-network-module={category ?? undefined} data-network-layer={category === null ? panel.kind : undefined}
+            return <div key={panel.key} className="network-group" data-kind={panel.kind} data-highlighted={highlighted || undefined}
+              data-overlap={!highlighted && overlapKeys.has(panel.key) || undefined}
+              data-network-module={category ?? undefined} data-network-layer={category === null ? panel.kind : undefined}
               style={{ left: panel.x, top: panel.y, width: panel.width, height: panel.height }}>
               <button type="button" className="network-module-handle" aria-label={`管理模块 ${panel.title}`} aria-haspopup="menu"
-                disabled={Boolean(connecting)} title="拖动移动模块 · 单击或右键管理"
-                data-dragging={moveTarget?.kind === 'module' && moveTarget.key === panel.key || undefined}
+                style={title && { marginLeft: title.offset, marginRight: panel.width - title.offset - title.width }}
+                disabled={Boolean(connecting)} title={`${panel.title} · 拖动移动模块 · 单击或右键管理`}
+                data-dragging={dragging || undefined}
                 onPointerDown={(event) => startDrag(event, { kind: 'module', key: panel.key })} onPointerMove={moveDrag}
                 onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}
                 onClick={(event) => {
@@ -419,18 +456,25 @@ export default function KnowledgeNetworkCanvas({
             if (!position) return null;
             const endpoint = connecting?.first === node || connecting?.second === node;
             const key = relationNodeKey(node);
+            const moduleKey = networkModuleKey(node.kind, node.detail);
+            const category = node.kind === 'entry' ? node.detail || '未分类' : undefined;
+            const overlaps = layout.overlapsByNode.get(key);
+            const crossed = layout.crossedByModule.get(moduleKey)?.has(key);
+            const overlapDescription = overlaps && `所属分类「${category}」，与「${overlaps.map((item) => item.title).join('」「')}」重叠，仅影响布局`;
             const batchSelected = selectedKeys.has(key);
             const intermediate = selectionOnly && !batchSelected;
-            const moving = moveTarget?.kind === 'module' ? networkModuleKey(node.kind, node.detail) === moveTarget.key
-              : moveTarget?.keys.includes(key);
+            const moving = moveTarget?.kind === 'module' ? moduleKey === moveTarget.key : movingKeys?.has(key);
             return <button type="button" key={key} className="relation-node network-node" data-kind={node.kind}
               data-active={endpoint || activeNodes.has(node) || undefined} data-match={matches?.has(key) || undefined} data-dragging={moving || undefined}
               data-network-node={key} data-network-entry={node.kind === 'entry' ? node.id : undefined} data-intermediate={intermediate || undefined}
-              title={[node.title, node.detail, connecting ? '选择端点' : '双击打开 · Shift 单击多选 · 拖动移动'].filter(Boolean).join(' · ')}
+              title={[node.title, overlapDescription ?? category ?? node.detail, connecting ? '选择端点' : '双击打开 · Shift 单击多选 · 拖动移动'].filter(Boolean).join(' · ')}
               aria-pressed={connecting ? endpoint : batchSelected || !selectionOnly && node === selectedNode}
-              aria-description={intermediate ? '中间节点' : undefined}
+              aria-description={[intermediate && '中间节点', overlapDescription].filter(Boolean).join('，') || undefined}
               aria-haspopup={connecting ? undefined : 'menu'} aria-keyshortcuts={connecting ? undefined : 'Enter Shift+F10'}
               style={{ left: position.x, top: position.y, width: NETWORK_NODE_WIDTH, height: NETWORK_NODE_HEIGHT }}
+              onPointerEnter={() => setHoveredKey(key)} onPointerLeave={() => setHoveredKey(null)}
+              onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) setFocusedKey(key); }}
+              onBlur={() => setFocusedKey(null)}
               onPointerDown={(event) => startDrag(event, { kind: 'nodes', keys: batchSelected ? [...selectedKeys] : [key] })} onPointerMove={moveDrag}
               onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}
               onClick={(event) => {
@@ -453,6 +497,9 @@ export default function KnowledgeNetworkCanvas({
                 }
               }}>
               <strong>{node.title}</strong>
+              {overlaps && (crossed || highlightedKeys.has(key)) && <small className="network-node-category" aria-hidden="true">
+                {category}{crossed && <span> ∩ {overlaps.map((item) => item.title).join(' ∩ ')}</span>}
+              </small>}
               {node.kind !== 'entry' && <small>{node.detail || RELATION_KIND_LABELS[node.kind]}</small>}
             </button>;
           })}
@@ -477,15 +524,27 @@ export default function KnowledgeNetworkCanvas({
           }
         }}>
         {menu.target.kind === 'blank' && <button type="button" role="menuitem" onClick={() => { closeMenu(); onNewEntry(); }}>新建词条</button>}
+        {menu.target.kind === 'overlap' && <>
+          <div className="workspace-context-menu-title">选择要管理的分类</div>
+          {menu.target.categories.map((category) => <button key={category} type="button" role="menuitem"
+            onClick={() => setMenu({ ...menu, target: { kind: 'module', category } })}>{category || '未分类'}</button>)}
+        </>}
         {menuNode && nodeMenuActions(menuNode).map(({ label, run, disabled, checked }) => <button key={label} type="button"
           role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'} aria-checked={checked} disabled={disabled}
           onClick={() => { closeMenu(); run(); }}>
           {checked !== undefined && <span className="network-menu-check" aria-hidden="true">{checked && '✓'}</span>}{label}
         </button>)}
+        {menuNodeKey && (menuCrossed?.has(menuNodeKey) || menuExpanded?.has(menuNodeKey)) &&
+          <button type="button" role="menuitem" onClick={() => collect([menuNodeKey], '移回词条')}>将此词条移回原位</button>}
         {menuCategory !== undefined && <>
           <div className="workspace-context-menu-title">{menuCategory || '未分类'}</div>
           <button type="button" role="menuitem" onClick={() => { closeMenu(); onRenameModule(menuCategory); }}>重命名分类</button>
-          <button type="button" role="menuitem" onClick={() => { closeMenu(); onEditMembers(menuCategory); }}>整理成员</button>
+          <button type="button" role="menuitem" title="在此分类下新建词条" onClick={() => { closeMenu(); onNewEntry(menuCategory); }}>新建词条</button>
+          <button type="button" role="menuitem" title="移入或移出已有词条" onClick={() => { closeMenu(); onEditMembers(menuCategory); }}>整理成员</button>
+          {menuCrossed && <button type="button" role="menuitem" onClick={() => collect(menuCrossed, '收回跨框词条')}>
+            收回 {menuCrossed.size} 个跨框词条</button>}
+          {menuExpanded && <button type="button" role="menuitem" onClick={() => collect(menuExpanded, '收拢分类框')}
+            title="只移回撑开分类框的词条">收拢分类框（移回 {menuExpanded.size} 个）</button>}
           <button type="button" role="menuitem" onClick={() => { closeMenu(); onHideModule(menuCategory); }}>隐藏此模块</button>
           <button type="button" role="menuitem" onClick={() => { closeMenu(); onOnlyModule(menuCategory); }}>仅显示此模块</button>
         </>}
